@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>المسار الضيق</title>
+<meta name="claude:search" content="لعبة أسئلة تعليمية اسمها المسار الضيق. لوح خشبي فيه مسارات محفورة متموجة، يسحب اللاعب كرة رخامية بإصبعه من دائرة البداية إلى الجيب الملوّن الذي يحمل الإجابة الصحيحة دون أن تلمس الكرة أطراف المسار. ثلاثة قلوب تنقص مع كل احتكاك، وشرر ذهبي عند الإجابة الصحيحة. تشبه ألعاب متاهة الكرة ومسابقات الاختيار من متعدد.">
+<style>
+  @font-face { font-family: "MasarFont"; src: url("assets/vazirmatn-arabic-800.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: block; }
+  @font-face { font-family: "MasarFontLatin"; src: url("assets/vazirmatn-latin-800.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: block; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1d0f06;
+    touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #game { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100%; touch-action: none; -webkit-tap-highlight-color: transparent; outline: none; }
+  .font-warm { position: absolute; left: -999px; top: -999px; opacity: 0; pointer-events: none; font: 800 20px "MasarFont", "MasarFontLatin", sans-serif; }
+  noscript { color: #f3d9a6; font: 20px sans-serif; display: block; padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="game" dir="rtl" aria-label="لعبة المسار الضيق: اسحب الكرة إلى الإجابة الصحيحة دون لمس أطراف المسار"></canvas>
+<div class="font-warm" aria-hidden="true">المسار الضيق 123</div>
+<noscript>تحتاج هذه اللعبة إلى تشغيل جافاسكربت في المتصفح.</noscript>
+<script src="game.js"></script>
+</body>
+</html>
