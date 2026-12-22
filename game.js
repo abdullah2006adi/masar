@@ -794,11 +794,18 @@
 
   // هل هذا جهاز لمس ممسوك بالطول؟ يُعرف من اتجاه شاشة الجهاز نفسها لا من شكل النافذة،
   // فنافذة ضيقة على حاسوب أو لوحة جانبية لا تمنع اللعبة.
+  var touchKnown = null;      // يُحسب مرة واحدة: هل للجهاز شاشة لمس؟
+  function isTouch() {
+    if (touchKnown === null) {
+      var t = false, nav = window.navigator;
+      try { t = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) {}
+      if (!t && nav && nav.maxTouchPoints > 0) t = true;
+      touchKnown = t;
+    }
+    return touchKnown;
+  }
   function shouldBlock() {
-    var touch = false, nav = window.navigator;
-    try { touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) {}
-    if (!touch && nav && nav.maxTouchPoints > 0) touch = true;
-    if (!touch) return false;
+    if (!isTouch()) return false;
     var so = window.screen && window.screen.orientation;
     if (so && typeof so.type === 'string') return so.type.indexOf('portrait') === 0;
     if (typeof window.orientation === 'number') return Math.abs(window.orientation) !== 90;
