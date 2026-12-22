@@ -26,7 +26,6 @@
   var LW = 1280, LH = 720;
   var BALL_R = 24;          // نصف قطر الكرة كما تُرسم
   var HIT_R = 19;           // المسافة التي تُحسب عندها الكرة ملامسة للطرف
-  var GAIN = 1;             // نسبة حركة الكرة إلى حركة الإصبع (أقل من 1 في الألواح الضيقة لتسهل الدقة)
   var START = { x: 1127, y: 388 };
   var MAX_HEARTS = 7;
   var FONT = '"MasarFont", "MasarFontLatin", "Vazirmatn", "Segoe UI", Tahoma, Arial, sans-serif';
@@ -70,7 +69,7 @@
      السؤال رقم n يأخذ اللوح رقم n، وإذا زادت الأسئلة على الألواح عادت الألواح من أولها.
      qs: مقاسات خط السؤال (الأكبر، الأصغر، سطران). as: عرض الإجابة ومقاسات خطها.
      ------------------------------------------------------------------ */
-  var LEVELS = [{ first: true, img: 'assets/board.jpg', w: 1280, ball: 24, hit: 19, gain: 1, start: [1127, 388], geo: GEO1, qs: [43, 28, 27], as: [150, 48, 27, 29], dark: false }];
+  var LEVELS = [{ first: true, img: 'assets/board.jpg', w: 1280, ball: 24, hit: 19, start: [1127, 388], geo: GEO1, qs: [43, 28, 27], as: [150, 48, 27, 29], dark: false }];
   (function () {
     var extra = window.MASAR_LEVELS, i, k;
     if (!extra || !extra.length) return;
@@ -84,7 +83,7 @@
         hs.push({ x: h[0], y: h[1], w: h[2], h: h[3], sx: sp.sx, sw: sp.sw, sh: sp.sh });
       }
       LEVELS.push({
-        first: false, img: d.img, w: d.w, ball: d.ball, hit: d.hit, gain: d.gain, start: d.start, polys: d.polys, dark: !!d.dark,
+        first: false, img: d.img, w: d.w, ball: d.ball, hit: d.hit, start: d.start, polys: d.polys, dark: !!d.dark,
         geo: { pockets: pk, hearts: heartSlots(hs, 4), pauseBtn: { x: d.pause[0], y: d.pause[1], w: d.pause[2], h: d.pause[3] }, question: { x: d.q[0], y: d.q[1], maxW: d.q[2] } },
         qs: [d.q[3], Math.round(d.q[3] * 0.65), Math.round(d.q[3] * 0.63)], as: [d.lw, d.as, Math.round(d.as * 0.56), Math.round(d.as * 0.6)]
       });
@@ -421,7 +420,7 @@
   function setLevel(i) {
     if (i === curIndex) return;
     var lv = LEVELS[i]; cur = lv; curIndex = i;
-    LW = lv.w; BALL_R = lv.ball; HIT_R = lv.hit; GAIN = lv.gain; START = { x: lv.start[0], y: lv.start[1] }; GEO = lv.geo;
+    LW = lv.w; BALL_R = lv.ball; HIT_R = lv.hit; START = { x: lv.start[0], y: lv.start[1] }; GEO = lv.geo;
     boardImg = lv.image || null;
     buildField(lv); ballDirty = true;
     if (canvas) resize();
@@ -991,7 +990,8 @@
     var dx = cx - pointer.x, dy = cy - pointer.y;
     pointer.x = cx; pointer.y = cy;
     if (pointer.downBtn || view.blocked || G.paused || G.mode !== 'play' || G.locked) return;
-    moveBall(dx / view.s * GAIN, dy / view.s * GAIN);
+    // الكرة تقطع على الشاشة المسافة نفسها التي يقطعها الإصبع، في كل الألواح
+    moveBall(dx / view.s, dy / view.s);
   }
   function onUp(id, cx, cy, cancelled) {
     if (id !== pointer.id) return;
@@ -1122,7 +1122,7 @@
     down: onDown, move: onMove, up: onUp, buttons: function () { return buttons; }, rot: function () { return rot; },
     rollBall: rollBall, snapshot: snapshot, moveBall: moveBall, shouldBlock: shouldBlock,
     LEVELS: LEVELS, level: function () { return curIndex; }, LW: function () { return LW; }, hitR: function () { return HIT_R; }, ballR: function () { return BALL_R; },
-    maxHearts: MAX_HEARTS, gain: function () { return GAIN; }, startPos: function () { return START; }, geo: function () { return GEO; }, levelOf: levelOf,
+    maxHearts: MAX_HEARTS, gain: function () { return 1; }, startPos: function () { return START; }, geo: function () { return GEO; }, levelOf: levelOf,
     goTo: function (qi) { loadQuestion(qi); resetBall(); G.ball.alpha = 1; G.ball.scale = 1; G.textAlpha = 1; G.fade = 0; G.fadeIn = false; G.locked = false; setMode('play'); }
   };
 
