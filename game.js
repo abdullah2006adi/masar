@@ -324,7 +324,8 @@
   /* ------------------------------------------------------------------
      حالة اللعبة
      ------------------------------------------------------------------ */
-  var canvas, ctx, view = { s: 1, ox: 0, oy: 0, rot: false, dpr: 1, w: LW, h: LH };
+  // اللوح يُرسم بالعرض دائمًا. blocked: شاشة لمس ممسوكة بالطول، فلا تُفتح اللعبة حتى تُدار.
+  var canvas, ctx, view = { s: 1, ox: 0, oy: 0, rot: false, dpr: 1, w: LW, h: LH, blocked: false, lockFailed: false, u: 1, bx: 0, by: 0 };
   var boardImg = null, heartsImg = null, sparkCv = null;
   var G = {
     mode: 'play',            // play | hit | arrive | correct | wrong | leave | enter | over | done
@@ -442,7 +443,7 @@
      ------------------------------------------------------------------ */
   function update(dt) {
     G.time += dt;
-    if (G.paused) { Sound.roll(0); return; }
+    if (G.paused || view.blocked) { Sound.roll(0); return; }
     G.t += dt;
     var b = G.ball, i;
     if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 2.6);
@@ -605,7 +606,7 @@
     g.save();
     g.fillStyle = 'rgba(28,12,2,0.62)'; g.fillRect(-LW, -LH, LW * 3, LH * 3);
     g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 30 * view.s * view.dpr;
-    if (view.rot) g.shadowOffsetX = -10 * view.s * view.dpr; else g.shadowOffsetY = 10 * view.s * view.dpr;
+    g.shadowOffsetY = 10 * view.s * view.dpr;
     roundRect(g, px, py, pw, ph, 34); g.fillStyle = '#8a4b1d'; g.fill();
     g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0;
     var gr = g.createLinearGradient(0, py, 0, py + ph);
@@ -637,13 +638,41 @@
     g.restore();
   }
 
+  // شاشة «أدر الجهاز»: تظهر بدل اللعبة ما دام الجهاز ممسوكًا بالطول
+  function drawRotateScreen(g) {
+    var d = view.dpr, u = view.u, c = '#f1d7a4';
+    g.setTransform(u * d, 0, 0, u * d, view.bx * d, view.by * d);
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+    // هاتف بالطول باهت، وسهم، وهاتف بالعرض واضح
+    g.globalAlpha = 0.35; g.strokeStyle = c; g.lineWidth = 5;
+    roundRect(g, 66, 96, 62, 108, 11); g.stroke();
+    g.globalAlpha = 1;
+    g.beginPath(); g.arc(150, 150, 62, -Math.PI * 0.42, -Math.PI * 0.08, false); g.stroke();
+    var ax = 150 + 62 * Math.cos(-Math.PI * 0.08), ay = 150 + 62 * Math.sin(-Math.PI * 0.08);
+    g.beginPath(); g.moveTo(ax - 13, ay - 9); g.lineTo(ax, ay + 3); g.lineTo(ax + 11, ay - 11); g.stroke();
+    roundRect(g, 186, 150, 112, 64, 11); g.fillStyle = 'rgba(241,215,164,0.16)'; g.fill(); g.stroke();
+    g.restore();
+    drawText(g, 'أدر الجهاز بالعرض', 180, 290, 330, 36, 18, 1, 24);
+    drawText(g, 'اللعبة تُفتح بالوضع الأفقي فقط', 180, 340, 330, 21, 13, 1, 16);
+    buttons = [];
+    if (canFullscreen()) {
+      var bx = 50, by = 384, bw = 260, bh = 56;
+      roundRect(g, bx, by + 5, bw, bh, 20); g.fillStyle = '#17662b'; g.fill();
+      var bg = g.createLinearGradient(0, by, 0, by + bh); bg.addColorStop(0, '#4ccb62'); bg.addColorStop(1, '#27a047');
+      roundRect(g, bx, by, bw, bh, 20); g.fillStyle = bg; g.fill();
+      drawText(g, 'فتح بالعرض', 180, by + bh / 2 + 1, bw - 30, 27, 15, 1, 18);
+      buttons.push({ x: bx, y: by, w: bw, h: bh + 5, id: 'landscape' });
+    }
+    if (view.lockFailed || !canFullscreen()) drawText(g, 'إن لم تدر الشاشة فأوقف قفل التدوير في جهازك', 180, 478, 336, 16, 10, 1, 14);
+  }
+
   function draw() {
     var g = ctx, d = view.dpr, s = view.s, b = G.ball, i, p;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     g.fillStyle = '#1d0f06'; g.fillRect(0, 0, canvas.width, canvas.height);
-    if (view.rot) g.setTransform(0, s * d, -s * d, 0, (view.ox + s * LH) * d, view.oy * d);
-    else g.setTransform(s * d, 0, 0, s * d, view.ox * d, view.oy * d);
+    if (view.blocked) { drawRotateScreen(g); return; }
+    g.setTransform(s * d, 0, 0, s * d, view.ox * d, view.oy * d);
     g.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
     if (boardImg) g.drawImage(boardImg, 0, 0, LW, LH);
 
@@ -763,16 +792,31 @@
   function canFullscreen() { var e = doc.documentElement; return !!(doc.fullscreenEnabled && e && e.requestFullscreen); }
   function isFullscreen() { return !!doc.fullscreenElement; }
 
+  // هل هذا جهاز لمس ممسوك بالطول؟ يُعرف من اتجاه شاشة الجهاز نفسها لا من شكل النافذة،
+  // فنافذة ضيقة على حاسوب أو لوحة جانبية لا تمنع اللعبة.
+  function shouldBlock() {
+    var touch = false, nav = window.navigator;
+    try { touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) {}
+    if (!touch && nav && nav.maxTouchPoints > 0) touch = true;
+    if (!touch) return false;
+    var so = window.screen && window.screen.orientation;
+    if (so && typeof so.type === 'string') return so.type.indexOf('portrait') === 0;
+    if (typeof window.orientation === 'number') return Math.abs(window.orientation) !== 90;
+    return (window.innerHeight || LH) > (window.innerWidth || LW) * 1.05;
+  }
+
   function resize() {
     var w = Math.max(1, window.innerWidth || LW), h = Math.max(1, window.innerHeight || LH);
     var d = clamp(window.devicePixelRatio || 1, 1, 2);
     view.w = w; view.h = h; view.dpr = d;
-    // شاشة لمس طولية (هاتف أو لوح): يدور اللوح ليملأها. نافذة الحاسوب الضيقة لا تدور.
-    var coarse = false;
-    try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) {}
-    view.rot = coarse && h > w * 1.05;
-    if (view.rot) { view.s = Math.min(w / LH, h / LW); view.ox = (w - view.s * LH) / 2; view.oy = (h - view.s * LW) / 2; }
-    else { view.s = Math.min(w / LW, h / LH); view.ox = (w - view.s * LW) / 2; view.oy = (h - view.s * LH) / 2; }
+    var bl = shouldBlock();
+    if (bl !== view.blocked) {              // تغيّر اتجاه الجهاز: يُلغى أي سحب جارٍ
+      view.blocked = bl; pointer.id = null; pointer.downBtn = null; G.locked = false;
+      if (!bl) view.lockFailed = false;
+    }
+    view.rot = false;                        // اللوح بالعرض دائمًا
+    view.s = Math.min(w / LW, h / LH); view.ox = (w - view.s * LW) / 2; view.oy = (h - view.s * LH) / 2;
+    view.u = Math.min(w / 360, h / 560); view.bx = (w - view.u * 360) / 2; view.by = (h - view.u * 560) / 2;
     var cw = Math.round(w * d), ch = Math.round(h * d);
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     if (canvas.style) { canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; }
@@ -781,7 +825,7 @@
   function toBoard(cx, cy) {
     var r = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
     var X = cx - r.left, Y = cy - r.top;
-    if (view.rot) return { x: (Y - view.oy) / view.s, y: LH - (X - view.ox) / view.s };
+    if (view.blocked) return { x: (X - view.bx) / view.u, y: (Y - view.by) / view.u };
     return { x: (X - view.ox) / view.s, y: (Y - view.oy) / view.s };
   }
   function inRect(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
@@ -795,9 +839,25 @@
     else if (id === 'full') {
       try {
         if (isFullscreen()) { var x = doc.exitFullscreen(); if (x && x.catch) x.catch(function () {}); }
-        else { var pr = doc.documentElement.requestFullscreen(); if (pr && pr.catch) pr.catch(function () {}); }
+        else goFullscreen(true);
       } catch (e) {}
     }
+    else if (id === 'landscape') { if (isFullscreen()) lockLandscape(false); else goFullscreen(false); }
+  }
+  // قفل الشاشة على الوضع الأفقي حيث يسمح المتصفح (يلزمه ملء الشاشة). quiet: لا يُسجَّل الفشل.
+  function lockLandscape(quiet) {
+    try {
+      var so = window.screen && window.screen.orientation;
+      if (so && so.lock) { var q = so.lock('landscape'); if (q && q.catch) q.catch(function () { if (!quiet) view.lockFailed = true; }); }
+      else if (!quiet) view.lockFailed = true;
+    } catch (e) { if (!quiet) view.lockFailed = true; }
+  }
+  function goFullscreen(quiet) {
+    try {
+      var pr = doc.documentElement.requestFullscreen();
+      if (pr && pr.then) pr.then(function () { lockLandscape(quiet); }, function () { if (!quiet) view.lockFailed = true; });
+      else lockLandscape(quiet);
+    } catch (e) { if (!quiet) view.lockFailed = true; }
   }
 
   function onDown(id, cx, cy) {
@@ -806,14 +866,14 @@
     var p = toBoard(cx, cy);
     pointer.id = id; pointer.x = cx; pointer.y = cy; pointer.startX = cx; pointer.startY = cy;
     pointer.downBtn = buttonAt(p);
-    if (!pointer.downBtn && !G.paused && G.mode !== 'over' && G.mode !== 'done' && inRect(p, GEO.pauseBtn)) pointer.downBtn = 'pause';
+    if (!pointer.downBtn && !view.blocked && !G.paused && G.mode !== 'over' && G.mode !== 'done' && inRect(p, GEO.pauseBtn)) pointer.downBtn = 'pause';
   }
   function onMove(id, cx, cy) {
     if (id !== pointer.id) return;
     var dx = cx - pointer.x, dy = cy - pointer.y;
     pointer.x = cx; pointer.y = cy;
-    if (pointer.downBtn || G.paused || G.mode !== 'play' || G.locked) return;
-    if (view.rot) moveBall(dy / view.s, -dx / view.s); else moveBall(dx / view.s, dy / view.s);
+    if (pointer.downBtn || view.blocked || G.paused || G.mode !== 'play' || G.locked) return;
+    moveBall(dx / view.s, dy / view.s);
   }
   function onUp(id, cx, cy, cancelled) {
     if (id !== pointer.id) return;
@@ -823,7 +883,7 @@
     G.locked = false;
     if (btn && !cancelled) {
       var p = toBoard(cx, cy);
-      var same = btn === 'pause' ? inRect(p, GEO.pauseBtn) : buttonAt(p) === btn;
+      var same = btn === 'pause' ? (!view.blocked && inRect(p, GEO.pauseBtn)) : buttonAt(p) === btn;
       if (same) press(btn);
     }
   }
@@ -861,6 +921,7 @@
     window.addEventListener('resize', resize);
     window.addEventListener('blur', function () { if (pointer.id !== null) onUp(pointer.id, pointer.x, pointer.y, true); });
     window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+    try { var so = window.screen && window.screen.orientation; if (so && so.addEventListener) so.addEventListener('change', function () { resize(); }); } catch (e) {}
     window.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (G.paused) G.paused = false; else press('pause'); }
     });
@@ -874,7 +935,7 @@
   function frame(now) {
     var dt = lastT ? (now - lastT) / 1000 : 0; lastT = now;
     if (dt > 0.05) dt = 0.05; if (dt < 0) dt = 0;
-    if ((window.innerWidth || LW) !== view.w || (window.innerHeight || LH) !== view.h) resize();
+    if ((window.innerWidth || LW) !== view.w || (window.innerHeight || LH) !== view.h || shouldBlock() !== view.blocked) resize();
     window.requestAnimationFrame(frame);
     try { update(dt); draw(); } catch (e) { if (window.console && console.error) console.error(e); }
   }
@@ -919,7 +980,7 @@
     G: G, GEO: GEO, QUESTIONS: QUESTIONS, view: view, pointer: pointer, HIT_R: HIT_R, BALL_R: BALL_R, START: START,
     wallDist: function (x, y) { return wallDist(x, y); }, update: update, draw: draw, newGame: newGame, resize: resize,
     down: onDown, move: onMove, up: onUp, buttons: function () { return buttons; }, rot: function () { return rot; },
-    rollBall: rollBall, snapshot: snapshot, moveBall: moveBall
+    rollBall: rollBall, snapshot: snapshot, moveBall: moveBall, shouldBlock: shouldBlock
   };
 
   function boot() {
