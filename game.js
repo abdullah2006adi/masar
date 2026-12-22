@@ -91,7 +91,22 @@
   })();
   var cur = LEVELS[0], curIndex = -1;
   // لوح السؤال رقم qi. اللوح الذي تعذّر تحميل صورته يُستبدل باللوح الأول.
-  function levelOf(qi) { var i = qi % LEVELS.length; return LEVELS[i].broken ? 0 : i; }
+  /* مستويات السهولة والصعوبة. يختارها اللاعب في أول اللعبة، والكرة تتبع الإصبع بالسرعة نفسها فيها كلها.
+     boards: الألواح التي تُلعب (السهل على الألواح الأربعة ذات المسارات الأوسع).
+     touch: متى يُحسب الاحتكاك، نسبةً إلى نصف قطر الكرة المرسومة (null = كما في القياس، نحو 0.79).
+     في السهل لا يُحسب الاحتكاك حتى تدخل الكرة في الحافة قليلًا، وفي الصعب يُحسب قبل المتوسط. */
+  var DIFFS = [
+    { id: 'easy', name: 'سهل', note: 'مسارات واسعة، والحافة تسامح', boards: [0, 1, 2, 3], touch: 0.55 },
+    { id: 'mid', name: 'متوسط', note: 'الألواح الثمانية', boards: null, touch: null },
+    { id: 'hard', name: 'صعب', note: 'الألواح الثمانية، والحافة أشد', boards: null, touch: 'mid' }
+  ];
+  function diffBoards() {
+    var d = DIFFS[G.diff] || DIFFS[1], out = [], i;
+    if (!d.boards) { for (i = 0; i < LEVELS.length; i++) out.push(i); return out; }
+    for (i = 0; i < d.boards.length; i++) if (d.boards[i] < LEVELS.length) out.push(d.boards[i]);
+    return out.length ? out : [0];
+  }
+  function levelOf(qi) { var b = diffBoards(), i = b[qi % b.length]; return LEVELS[i].broken ? 0 : i; }
 
   /* ------------------------------------------------------------------
      أدوات صغيرة
@@ -384,6 +399,8 @@
   var boardImg = null, heartsImg = null, sparkCv = null;
   var G = {
     mode: 'play',            // play | hit | arrive | correct | wrong | leave | enter | over | done
+    diff: 1,                 // 0 سهل، 1 متوسط، 2 صعب
+    choosing: false,         // شاشة اختيار المستوى ظاهرة
     t: 0,                    // زمن الحالة الحالية بالثواني
     qi: 0,                   // رقم السؤال
     slots: [0, 1, 2],        // أي إجابة في كل جيب (أعلى، وسط، أسفل)
@@ -420,7 +437,9 @@
   function setLevel(i) {
     if (i === curIndex) return;
     var lv = LEVELS[i]; cur = lv; curIndex = i;
-    LW = lv.w; BALL_R = lv.ball; HIT_R = lv.hit; START = { x: lv.start[0], y: lv.start[1] }; GEO = lv.geo;
+    var tk = (DIFFS[G.diff] || DIFFS[1]).touch;
+    // الصعب: في منتصف المسافة بين حد المتوسط وحافة الكرة المرسومة، حتى تبقى المضايق الأضيق ممكنة العبور
+    LW = lv.w; BALL_R = lv.ball; HIT_R = tk === 'mid' ? (lv.hit + lv.ball) / 2 : tk ? tk * lv.ball : lv.hit; START = { x: lv.start[0], y: lv.start[1] }; GEO = lv.geo;
     boardImg = lv.image || null;
     buildField(lv); ballDirty = true;
     if (canvas) resize();
@@ -429,6 +448,8 @@
     G.qi = i; setLevel(levelOf(i)); G.slots = shuffleSlots(QUESTIONS[i]); G.wrongNow = false; G.pocket = -1;
   }
   function resetBall() { G.ball.x = START.x; G.ball.y = START.y; ballDirty = true; }
+  function chooseDiff() { G.choosing = true; G.paused = true; }
+  function startDiff(d) { G.diff = d; curIndex = -1; G.choosing = false; newGame(); }
   function newGame() {
     G.hearts = MAX_HEARTS; G.firstTry = 0; G.heartFx = null; G.flash = 0; G.sparks = [];
     G.locked = false; G.paused = false; G.textAlpha = 1; G.fade = 0; G.fadeIn = false;
@@ -885,14 +906,17 @@
 
     // اللوحات
     buttons = [];
-    if (G.paused) {
-      var bs = [{ id: 'resume', label: 'متابعة اللعب' }, { id: 'restart', label: 'إعادة من البداية' }, { id: 'sound', label: Sound.isMuted() ? 'الصوت: متوقف' : 'الصوت: يعمل' }];
+    if (G.choosing) {
+      panel(g, 'اختر المستوى', ['السهل للصغار، والصعب للكبار'], [
+        { id: 'd0', label: DIFFS[0].name }, { id: 'd1', label: DIFFS[1].name }, { id: 'd2', label: DIFFS[2].name }]);
+    } else if (G.paused) {
+      var bs = [{ id: 'resume', label: 'متابعة اللعب' }, { id: 'restart', label: 'إعادة من البداية' }, { id: 'choose', label: 'تغيير المستوى' }, { id: 'sound', label: Sound.isMuted() ? 'الصوت: متوقف' : 'الصوت: يعمل' }];
       if (canFullscreen()) bs.push({ id: 'full', label: isFullscreen() ? 'الخروج من ملء الشاشة' : 'ملء الشاشة' });
-      panel(g, 'إيقاف مؤقت', ['السؤال ' + (G.qi + 1) + ' من ' + QUESTIONS.length], bs);
+      panel(g, 'إيقاف مؤقت', ['المستوى ' + DIFFS[G.diff].name + '، السؤال ' + (G.qi + 1) + ' من ' + QUESTIONS.length], bs);
     } else if (G.mode === 'over') {
-      panel(g, 'انتهت الفرص', ['وصلت إلى السؤال ' + (G.qi + 1) + ' من ' + QUESTIONS.length], [{ id: 'restart', label: 'حاول من جديد' }]);
+      panel(g, 'انتهت الفرص', ['وصلت إلى السؤال ' + (G.qi + 1) + ' من ' + QUESTIONS.length], [{ id: 'restart', label: 'حاول من جديد' }, { id: 'choose', label: 'تغيير المستوى' }]);
     } else if (G.mode === 'done') {
-      panel(g, 'أحسنت!', ['أنهيت الأسئلة كلها', 'صحيحة من أول محاولة: ' + G.firstTry + ' من ' + QUESTIONS.length], [{ id: 'restart', label: 'العب مرة أخرى' }]);
+      panel(g, 'أحسنت!', ['أنهيت الأسئلة كلها', 'صحيحة من أول محاولة: ' + G.firstTry + ' من ' + QUESTIONS.length], [{ id: 'restart', label: 'العب مرة أخرى' }, { id: 'choose', label: 'تغيير المستوى' }]);
     }
   }
 
@@ -951,6 +975,8 @@
   function press(id) {
     if (id === 'resume') G.paused = false;
     else if (id === 'restart') newGame();
+    else if (id === 'choose') chooseDiff();
+    else if (id === 'd0' || id === 'd1' || id === 'd2') startDiff(+id.charAt(1));
     else if (id === 'sound') Sound.setMuted(!Sound.isMuted());
     else if (id === 'pause') { if (G.mode !== 'over' && G.mode !== 'done') G.paused = true; }
     else if (id === 'full') {
@@ -1041,6 +1067,7 @@
     window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
     try { var so = window.screen && window.screen.orientation; if (so && so.addEventListener) so.addEventListener('change', function () { resize(); }); } catch (e) {}
     window.addEventListener('keydown', function (e) {
+      if (G.choosing) return;
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (G.paused) G.paused = false; else press('pause'); }
     });
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && G.mode !== 'over' && G.mode !== 'done') { G.paused = true; } });
@@ -1081,7 +1108,7 @@
   function preloadLevels(i) { if (i < LEVELS.length) loadLevelImage(i).then(function () { preloadLevels(i + 1); }); }
 
   function snapshot() {
-    return { v: 2, qi: G.qi, slots: G.slots, hearts: G.hearts, firstTry: G.firstTry, wrongNow: G.wrongNow, over: G.mode === 'over', done: G.mode === 'done', muted: Sound.isMuted() };
+    return { v: 2, diff: G.diff, choosing: G.choosing, qi: G.qi, slots: G.slots, hearts: G.hearts, firstTry: G.firstTry, wrongNow: G.wrongNow, over: G.mode === 'over', done: G.mode === 'done', muted: Sound.isMuted() };
   }
 
   function start(saved) {
@@ -1092,12 +1119,15 @@
     // لعبة محفوظة من النسخة ذات الفرص الثلاث (v: 1): يبقى ما فُقد من القلوب كما هو وتُحسب البقية من سبع.
     if (saved && (saved.v === 1 || saved.v === 2) && saved.qi >= 0 && saved.qi < QUESTIONS.length && saved.slots && saved.slots.length === 3) {
       var old = saved.v === 1;
+      // لعبة محفوظة قبل مستويات السهولة والصعوبة تكمل على المتوسط، وهو اللعبة كما كانت
+      G.diff = (saved.diff === 0 || saved.diff === 2) ? saved.diff : 1; curIndex = -1;
       loadQuestion(saved.qi); resetBall(); G.slots = saved.slots.slice(0, 3);
       G.hearts = clamp((saved.hearts | 0) + (old ? MAX_HEARTS - 3 : 0), 0, MAX_HEARTS);
       G.firstTry = saved.firstTry | 0; G.wrongNow = !!saved.wrongNow;
       if (saved.muted) Sound.setMuted(true);
       if (saved.done) { G.ball.alpha = 0; setMode('done'); } else if ((saved.over && !old) || G.hearts <= 0) { G.hearts = 0; setMode('over'); }
-    }
+      if (saved.choosing) chooseDiff();
+    } else chooseDiff();             // أول دخول: يختار اللاعب المستوى قبل أن يبدأ
     resize(); bindInput();
     try {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1d0f06'; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1123,7 +1153,8 @@
     rollBall: rollBall, snapshot: snapshot, moveBall: moveBall, shouldBlock: shouldBlock,
     LEVELS: LEVELS, level: function () { return curIndex; }, LW: function () { return LW; }, hitR: function () { return HIT_R; }, ballR: function () { return BALL_R; },
     maxHearts: MAX_HEARTS, gain: function () { return 1; }, startPos: function () { return START; }, geo: function () { return GEO; }, levelOf: levelOf,
-    goTo: function (qi) { loadQuestion(qi); resetBall(); G.ball.alpha = 1; G.ball.scale = 1; G.textAlpha = 1; G.fade = 0; G.fadeIn = false; G.locked = false; setMode('play'); }
+    DIFFS: DIFFS, setDiff: function (d) { startDiff(d); }, chooseDiff: chooseDiff, boardsOf: diffBoards,
+    goTo: function (qi) { G.choosing = false; G.paused = false;  loadQuestion(qi); resetBall(); G.ball.alpha = 1; G.ball.scale = 1; G.textAlpha = 1; G.fade = 0; G.fadeIn = false; G.locked = false; setMode('play'); }
   };
 
   function boot() {
