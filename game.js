@@ -22,16 +22,18 @@
   /* ------------------------------------------------------------------
      مقاسات اللوح (بوحدة 1280×720 كما في الفيديو)
      ------------------------------------------------------------------ */
+  // هذه القيم للوح الأول، وتتبدّل مع كل مستوى (انظر setLevel)
   var LW = 1280, LH = 720;
   var BALL_R = 24;          // نصف قطر الكرة كما تُرسم
   var HIT_R = 19;           // المسافة التي تُحسب عندها الكرة ملامسة للطرف
+  var GAIN = 1;             // نسبة حركة الكرة إلى حركة الإصبع (أقل من 1 في الألواح الضيقة لتسهل الدقة)
   var START = { x: 1127, y: 388 };
   var MAX_HEARTS = 3;
   var FONT = '"MasarFont", "MasarFontLatin", "Vazirmatn", "Segoe UI", Tahoma, Arial, sans-serif';
   var RLM = '\u200F';
 
-  // حدود المسارات مستخرجة من إطارات الفيديو
-  var GEO = {
+  // حدود مسارات اللوح الأول مستخرجة من إطارات الفيديو
+  var GEO1 = {
     outer: [[324,186.1],[330,186.5],[347,189.9],[359,193.6],[367,195.5],[378,198.7],[386,200.5],[401,204.6],[411,206.4],[427,208.7],[447,209.1],[472,207.8],[490,205.1],[502,202.1],[519,197],[537,190.6],[547,186.9],[564,180.7],[585,173.5],[598,169.2],[615,164.7],[631,161.5],[651,159.3],[660,159],[676,159.5],[690,161.1],[707,164.5],[719,167.9],[732,172.4],[747,179.2],[761,187.3],[775,196.5],[788,206.6],[804,221],[821,239.3],[837,256.9],[851,271.9],[864,285],[878,297.2],[891,306.5],[905,314.9],[918,321.5],[934,327.8],[950,332.5],[966,335.4],[985,337.1],[1006,337.9],[1050,337.9],[1066,338.5],[1066,419],[1045.9,419.4],[1002.7,419.2],[985.4,420.5],[965.2,423.3],[946.3,428.2],[929,434.9],[910.9,444.6],[894.7,455.7],[879.5,469.4],[864.7,485.7],[851,502.6],[836.8,520.1],[821.7,537.6],[803.6,556.2],[789.4,568.6],[771.4,582.6],[755.8,593.1],[742.2,600.9],[728.2,607.9],[714.4,613.7],[702.6,617.8],[684.9,622.9],[666.4,626.5],[650.2,628.4],[634.5,629.2],[618.5,628.7],[607.6,627.7],[594.9,626],[579.9,622.8],[564.6,618.5],[551.1,613.4],[535.5,606.3],[524.5,600.8],[512.4,594.4],[502.6,588.9],[493.4,584],[484.9,579.7],[474.4,574.9],[463.7,570.4],[452.4,567],[441.4,564.9],[430.4,563.9],[420.4,564.4],[409.5,566.4],[396.6,570],[386.8,572.9],[377.1,576],[365.6,579.4],[354.9,581.7],[343.8,583.1],[324,583]],
     isl1: [[300,263],[322.2,263],[329.6,265],[341.8,268.4],[351.4,271.6],[362.3,275],[377.9,278.9],[388.9,281.6],[397.6,283.5],[408.1,285.4],[419.8,286.9],[431.1,287.9],[443.9,288.2],[457.5,287.9],[469.7,286.8],[481.4,285.2],[494.4,282.5],[507.4,279.2],[521.9,274.6],[535,269.9],[548.2,264.7],[561,259.4],[573.2,254.6],[585.1,250.2],[597.4,246.4],[609.2,243.6],[620.7,241.7],[633.4,240.6],[644.7,240.5],[655.9,241.2],[667.5,243],[678.5,245.6],[690.4,249.6],[700.6,254.1],[711.9,260.3],[722.5,267.4],[733.6,276.2],[744.5,286.2],[755.4,296.8],[766,308.2],[778.7,311.2],[787,319],[794,326],[798,332],[799.5,338],[797,343],[791,346],[786,345.6],[771,345.1],[750,345.1],[740,345.3],[730,346],[720,347.1],[708,349.1],[695,352.1],[684,355.2],[672,358.6],[660,361.3],[648,363.7],[636,365.6],[624,366.5],[611,366.9],[598,366.5],[585,365.4],[572,363.5],[560,361.4],[547,358.3],[535,355],[523,351.6],[511,348.4],[499,345.3],[487,342.7],[474,340.5],[461,338.8],[448,338.1],[436,338.2],[424,338.8],[412,340],[399,341.7],[386,343.7],[373,345.9],[360,348.1],[348,349.9],[336,351],[324,351.2],[300,351.2]],
     isl2: [[300,421],[322.1,421.1],[340.6,420.8],[352.4,420.8],[364.4,419.9],[376.7,418.5],[389.8,416.6],[402.3,415],[414.9,414.2],[427.8,413.9],[439.5,414.2],[450.1,415.2],[460.5,417],[470.8,419.5],[481.7,422.7],[492.6,426.2],[503.6,429.8],[514.7,433.3],[526.1,436.7],[537.6,439.8],[549.1,442.5],[560.6,444.7],[572.4,446.3],[584,447.3],[596.5,447.8],[608.6,447.7],[620.6,447.1],[632.7,445.9],[644.2,444.2],[656.2,441.9],[668.1,439.1],[679.7,435.8],[691.8,432],[703.5,428.1],[715.4,424.5],[727.2,421.4],[739.4,419.2],[751.3,417.9],[763.9,417.5],[777.3,417.8],[788.2,418.3],[797,418.5],[802,420.5],[806,424],[808,428],[806,431.2],[800,439.9],[793,449.4],[786,458.7],[779,467.9],[771,478.1],[763,487.8],[755,497.1],[747,505.8],[738,514.6],[729,522.4],[720,529.3],[711,535.2],[701,540.4],[691,544.3],[680,547.2],[669,548.7],[658,549.1],[647,548.5],[636,547.1],[625,544.9],[614,541.9],[603,538.1],[592,533.7],[581,528.7],[570,523.2],[559,517.4],[548,511.7],[537,506.1],[526,500.8],[515,496],[504,491.9],[493,488.7],[482,486.5],[471,485.5],[460,485.6],[449,486.8],[438,488.9],[427,491.8],[416,495.3],[405,499.1],[394,503],[383,506.7],[372,509.9],[361,512.4],[350,514],[339,514.7],[324,514.4],[300,514.4]],
@@ -49,6 +51,36 @@
     pauseBtn: { x: 1150, y: 52, w: 78, h: 78 },
     question: { x: 640, y: 71, maxW: 486 }
   };
+  var GEO = GEO1;           // هندسة اللوح الحالي
+
+  /* ------------------------------------------------------------------
+     المستويات: لكل سؤال لوح. الأول من الفيديو، والبقية من ملف levels.js.
+     السؤال رقم n يأخذ اللوح رقم n، وإذا زادت الأسئلة على الألواح عادت الألواح من أولها.
+     qs: مقاسات خط السؤال (الأكبر، الأصغر، سطران). as: عرض الإجابة ومقاسات خطها.
+     ------------------------------------------------------------------ */
+  var LEVELS = [{ first: true, img: 'assets/board.jpg', w: 1280, ball: 24, hit: 19, gain: 1, start: [1127, 388], geo: GEO1, qs: [43, 28, 27], as: [150, 48, 27, 29], dark: false }];
+  (function () {
+    var extra = window.MASAR_LEVELS, i, k;
+    if (!extra || !extra.length) return;
+    for (i = 0; i < extra.length; i++) {
+      var d = extra[i];
+      if (!d || !d.polys || !d.polys.length || !d.pockets || d.pockets.length !== 3 || !d.hearts || d.hearts.length !== 3) continue;
+      var pk = [], hs = [];
+      for (k = 0; k < 3; k++) {
+        var p = d.pockets[k], h = d.hearts[k], sp = GEO1.hearts[k];
+        pk.push({ cx: p.cx, cy: p.cy, r: p.r, box: p.box, label: p.label, path: p.path });
+        hs.push({ x: h[0], y: h[1], w: h[2], h: h[3], sx: sp.sx, sw: sp.sw, sh: sp.sh });
+      }
+      LEVELS.push({
+        first: false, img: d.img, w: d.w, ball: d.ball, hit: d.hit, gain: d.gain, start: d.start, polys: d.polys, dark: !!d.dark,
+        geo: { pockets: pk, hearts: hs, pauseBtn: { x: d.pause[0], y: d.pause[1], w: d.pause[2], h: d.pause[3] }, question: { x: d.q[0], y: d.q[1], maxW: d.q[2] } },
+        qs: [d.q[3], Math.round(d.q[3] * 0.65), Math.round(d.q[3] * 0.63)], as: [d.lw, d.as, Math.round(d.as * 0.56), Math.round(d.as * 0.6)]
+      });
+    }
+  })();
+  var cur = LEVELS[0], curIndex = -1;
+  // لوح السؤال رقم qi. اللوح الذي تعذّر تحميل صورته يُستبدل باللوح الأول.
+  function levelOf(qi) { var i = qi % LEVELS.length; return LEVELS[i].broken ? 0 : i; }
 
   /* ------------------------------------------------------------------
      أدوات صغيرة
@@ -70,25 +102,37 @@
      ------------------------------------------------------------------ */
   var field = null;         // Float32Array LW*LH
 
-  function buildField() {
+  function buildField(lv) {
     var cv = makeCanvas(LW, LH), g = cv.getContext('2d', { willReadFrequently: true });
     g.fillStyle = '#000'; g.fillRect(0, 0, LW, LH);
     g.fillStyle = '#fff';
-    polyPath(g, GEO.outer); g.fill();
-    g.fillStyle = '#000';
-    polyPath(g, GEO.isl1); g.fill();
-    polyPath(g, GEO.isl2); g.fill();
-    g.fillStyle = '#fff';
-    var b = GEO.bowl;
-    g.beginPath(); g.ellipse(b.cx, b.cy, b.rx, b.ry, 0, 0, Math.PI * 2); g.fill();
-    for (var i = 0; i < GEO.pockets.length; i++) {
-      var p = GEO.pockets[i];
-      g.fillStyle = '#fff';
-      g.fillRect(285, p.y0, 41, p.y1 - p.y0);
-      g.beginPath(); g.arc(p.cx, p.cy, p.r, 0, Math.PI * 2); g.fill();
+    if (lv.first) {
+      polyPath(g, GEO1.outer); g.fill();
       g.fillStyle = '#000';
-      g.beginPath(); g.arc(308, p.y0 - 10, 10, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(308, p.y1 + 10, 10, 0, Math.PI * 2); g.fill();
+      polyPath(g, GEO1.isl1); g.fill();
+      polyPath(g, GEO1.isl2); g.fill();
+      g.fillStyle = '#fff';
+      var b = GEO1.bowl;
+      g.beginPath(); g.ellipse(b.cx, b.cy, b.rx, b.ry, 0, 0, Math.PI * 2); g.fill();
+      for (var i = 0; i < GEO1.pockets.length; i++) {
+        var p = GEO1.pockets[i];
+        g.fillStyle = '#fff';
+        g.fillRect(285, p.y0, 41, p.y1 - p.y0);
+        g.beginPath(); g.arc(p.cx, p.cy, p.r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#000';
+        g.beginPath(); g.arc(308, p.y0 - 10, 10, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(308, p.y1 + 10, 10, 0, Math.PI * 2); g.fill();
+      }
+    } else {
+      // حدود الأرضية مضلّعات: الخارجي ثم الجزر التي بداخله
+      g.beginPath();
+      for (var pi = 0; pi < lv.polys.length; pi++) {
+        var pts = lv.polys[pi];
+        g.moveTo(pts[0], pts[1]);
+        for (var j = 2; j < pts.length; j += 2) g.lineTo(pts[j], pts[j + 1]);
+        g.closePath();
+      }
+      g.fill('evenodd');
     }
     var data = g.getImageData(0, 0, LW, LH).data;
     var n = LW * LH, INF = 1e20;
@@ -348,6 +392,8 @@
     moved: 0,                // مسافة الحركة في هذا الإطار (لصوت الدحرجة)
     speed: 0,
     lockHint: 0,
+    fade: 0,                 // تعتيم اللوح عند الانتقال إلى لوح آخر
+    fadeIn: false,
     time: 0
   };
   var pointer = { id: null, x: 0, y: 0, downBtn: null, startX: 0, startY: 0 };
@@ -359,13 +405,22 @@
     return s;
   }
   function setMode(m) { G.mode = m; G.t = 0; }
+  // يجعل اللوح رقم i هو الحالي: مقاساته وحجم كرته وخريطة أرضيته
+  function setLevel(i) {
+    if (i === curIndex) return;
+    var lv = LEVELS[i]; cur = lv; curIndex = i;
+    LW = lv.w; BALL_R = lv.ball; HIT_R = lv.hit; GAIN = lv.gain; START = { x: lv.start[0], y: lv.start[1] }; GEO = lv.geo;
+    boardImg = lv.image || null;
+    buildField(lv); ballDirty = true;
+    if (canvas) resize();
+  }
   function loadQuestion(i) {
-    G.qi = i; G.slots = shuffleSlots(QUESTIONS[i]); G.wrongNow = false; G.pocket = -1;
+    G.qi = i; setLevel(levelOf(i)); G.slots = shuffleSlots(QUESTIONS[i]); G.wrongNow = false; G.pocket = -1;
   }
   function resetBall() { G.ball.x = START.x; G.ball.y = START.y; ballDirty = true; }
   function newGame() {
     G.hearts = MAX_HEARTS; G.firstTry = 0; G.heartFx = null; G.flash = 0; G.sparks = [];
-    G.locked = false; G.paused = false; G.textAlpha = 1;
+    G.locked = false; G.paused = false; G.textAlpha = 1; G.fade = 0; G.fadeIn = false;
     loadQuestion(0); resetBall(); G.ball.alpha = 1; G.ball.scale = 1;
     rot = [1, 0, 0, 0, 1, 0, 0, 0, 1]; rollBall(7, 3);
     setMode('play');
@@ -375,15 +430,24 @@
      الحركة والاحتكاك
      ------------------------------------------------------------------ */
   function pocketAt(x, y) {
-    if (x > 300) return -1;
-    for (var i = 0; i < GEO.pockets.length; i++) if (Math.abs(y - GEO.pockets[i].cy) < 46) return i;
+    var i;
+    if (cur.first) {
+      if (x > 300) return -1;
+      for (i = 0; i < GEO.pockets.length; i++) if (Math.abs(y - GEO.pockets[i].cy) < 46) return i;
+      return -1;
+    }
+    // في بقية الألواح: تدخل الكرة الجيب حين يصير معظمها داخل تجويفه الدائري
+    for (i = 0; i < GEO.pockets.length; i++) {
+      var p = GEO.pockets[i], dx = x - p.cx, dy = y - p.cy, rr = p.r - BALL_R * 0.6;
+      if (dx * dx + dy * dy <= rr * rr) return i;
+    }
     return -1;
   }
 
   function moveBall(dx, dy) {
     var dist = Math.sqrt(dx * dx + dy * dy);
     if (dist < 1e-6) return;
-    var n = Math.ceil(dist / 1.5), sx = dx / n, sy = dy / n, b = G.ball;
+    var n = Math.ceil(dist / Math.min(1.5, HIT_R / 5)), sx = dx / n, sy = dy / n, b = G.ball;
     for (var i = 0; i < n; i++) {
       var nx = b.x + sx, ny = b.y + sy;
       if (wallDist(nx, ny) < HIT_R) { hitWall(); return; }
@@ -415,7 +479,7 @@
 
   function enterPocket(i) {
     var p = GEO.pockets[i], b = G.ball;
-    G.pocket = i; G.from = { x: b.x, y: b.y }; G.to = { x: p.cx - 10, y: p.cy - 1 };
+    G.pocket = i; G.from = { x: b.x, y: b.y }; G.to = cur.first ? { x: p.cx - 10, y: p.cy - 1 } : { x: p.cx - p.r * 0.2, y: p.cy };
     setMode('arrive');
   }
 
@@ -443,7 +507,7 @@
      ------------------------------------------------------------------ */
   function update(dt) {
     G.time += dt;
-    if (G.paused || view.blocked) { Sound.roll(0); return; }
+    if (G.paused || view.blocked || (!boardImg && !cur.failed)) { Sound.roll(0); return; }   // لا يمضي الوقت قبل ظهور صورة اللوح
     G.t += dt;
     var b = G.ball, i;
     if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 2.6);
@@ -487,14 +551,19 @@
       case 'leave': {             // الكرة تختفي من الجيب، والسؤال يتبدّل إن كانت الإجابة صحيحة
         var wasCorrect = G.slots[G.pocket] === QUESTIONS[G.qi].c;
         var k = clamp(G.t / 0.28, 0, 1);
+        var last = G.qi + 1 >= QUESTIONS.length;
+        var nextLv = (wasCorrect && !last) ? levelOf(G.qi + 1) : curIndex;
+        var change = nextLv !== curIndex;          // السؤال التالي على لوح آخر: يُعتَّم اللوح ثم يظهر الجديد
         b.alpha = 1 - k; b.scale = 1 - 0.25 * k;
         if (wasCorrect) G.textAlpha = 1 - k;
+        if (change) G.fade = k;
         if (G.t >= 0.28) {
           if (wasCorrect) {
-            if (G.qi + 1 >= QUESTIONS.length) { b.alpha = 0; Sound.fanfare(); setMode('done'); break; }
+            if (last) { b.alpha = 0; Sound.fanfare(); setMode('done'); break; }
+            if (change && !LEVELS[nextLv].image && !LEVELS[nextLv].failed) { loadLevelImage(nextLv); break; }    // ينتظر صورة اللوح التالي
             loadQuestion(G.qi + 1);
           }
-          G.pocket = -1; resetBall(); setMode('enter');
+          G.pocket = -1; resetBall(); G.fadeIn = change; setMode('enter');
         }
         break;
       }
@@ -502,7 +571,8 @@
         var e = clamp(G.t / 0.32, 0, 1);
         b.alpha = e; b.scale = 0.7 + 0.3 * easeOut(e);
         G.textAlpha = Math.max(G.textAlpha, e);
-        if (G.t >= 0.32) { b.alpha = 1; b.scale = 1; G.textAlpha = 1; setMode('play'); }
+        if (G.fadeIn) G.fade = 1 - e;
+        if (G.t >= 0.32) { b.alpha = 1; b.scale = 1; G.textAlpha = 1; G.fade = 0; G.fadeIn = false; setMode('play'); }
         break;
       }
     }
@@ -518,7 +588,7 @@
   function fitFont(g, text, maxW, size) { g.font = '800 ' + size + 'px ' + FONT; return g.measureText(text).width; }
 
   // نص كريمي بحدّ بنّي بارز كما في الفيديو. يصغّر الخط أو يقسمه سطرين إن طال النص.
-  function drawText(g, text, cx, cy, maxW, maxSize, minSize, alpha, twoLineSize) {
+  function drawText(g, text, cx, cy, maxW, maxSize, minSize, alpha, twoLineSize, dark) {
     if (alpha <= 0) return;
     var lines = [text], size = maxSize, w = fitFont(g, text, maxW, size);
     if (w > maxW) {
@@ -544,6 +614,14 @@
     var lh = size * 1.12, y0 = cy - (lines.length - 1) * lh / 2 + size * 0.3;
     for (var li = 0; li < lines.length; li++) {
       var s = lines[li] + RLM, y = y0 + li * lh, ex = size * 0.03, ey = size * 0.07;
+      if (dark) {                                             // لوحة فاتحة: كتابة بنّية داكنة كالمحفورة
+        g.strokeStyle = 'rgba(255,242,210,0.75)'; g.lineWidth = size * 0.06;
+        g.strokeText(s, cx + ex * 0.6, y + ey * 0.6);
+        var gd = g.createLinearGradient(0, y - size * 0.8, 0, y + size * 0.25);
+        gd.addColorStop(0, '#3a1a06'); gd.addColorStop(1, '#5a2c0e');
+        g.fillStyle = gd; g.fillText(s, cx, y);
+        continue;
+      }
       g.strokeStyle = '#43200c'; g.lineWidth = size * 0.075;
       g.strokeText(s, cx + ex, y + ey);                       // سماكة الحرف من أسفل
       g.strokeText(s, cx, y);
@@ -556,6 +634,11 @@
 
   function pocketPath(g, i) {
     var p = GEO.pockets[i], bx = p.box, left = bx[0], top = bx[1], bot = bx[1] + bx[3], r = 15;
+    if (p.path) {                 // حدّ الجيب كما في صورة اللوح
+      g.beginPath(); g.moveTo(p.path[0], p.path[1]);
+      for (var j = 2; j < p.path.length; j += 2) g.lineTo(p.path[j], p.path[j + 1]);
+      g.closePath(); return;
+    }
     var phi0 = Math.acos(clamp((300 - p.cx) / p.r, -1, 1));
     g.beginPath();
     g.moveTo(left + r, top);
@@ -572,7 +655,7 @@
     g.closePath();
   }
   function cavityPath(g, i) {
-    var p = GEO.pockets[i], phi0 = Math.acos(clamp((300 - p.cx) / p.r, -1, 1));
+    var p = GEO.pockets[i], phi0 = p.path ? 1.0 : Math.acos(clamp((300 - p.cx) / p.r, -1, 1));
     g.beginPath(); g.arc(p.cx, p.cy, p.r - 1, -phi0, phi0, true);
   }
 
@@ -666,23 +749,31 @@
     if (view.lockFailed || !canFullscreen()) drawText(g, 'إن لم تدر الشاشة فأوقف قفل التدوير في جهازك', 180, 478, 336, 16, 10, 1, 14);
   }
 
+  function drawLoading(g) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#f1d7a4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+    g.font = '700 ' + Math.round(22 * view.dpr) + 'px Tahoma, Arial, sans-serif'; g.fillText('جارٍ التحميل…', canvas.width / 2, canvas.height / 2);
+  }
+
   function draw() {
     var g = ctx, d = view.dpr, s = view.s, b = G.ball, i, p;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     g.fillStyle = '#1d0f06'; g.fillRect(0, 0, canvas.width, canvas.height);
     if (view.blocked) { drawRotateScreen(g); return; }
+    if (!boardImg && !cur.failed) { drawLoading(g); return; }
     g.setTransform(s * d, 0, 0, s * d, view.ox * d, view.oy * d);
     g.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
     if (boardImg) g.drawImage(boardImg, 0, 0, LW, LH);
+    var bk = BALL_R / 24;        // نسبة حجم الكرة إلى كرة اللوح الأول
 
     // السؤال والإجابات
     var q = QUESTIONS[G.qi];
-    drawText(g, q.q, GEO.question.x, GEO.question.y, GEO.question.maxW, 43, 28, G.textAlpha, 27);
+    drawText(g, q.q, GEO.question.x, GEO.question.y, GEO.question.maxW, cur.qs[0], cur.qs[1], G.textAlpha, cur.qs[2], cur.dark);
     for (i = 0; i < 3; i++) {
       p = GEO.pockets[i];
       var shake = (G.mode === 'wrong' && G.pocket === i && G.t < 0.55) ? Math.sin(G.t * 46) * 7 * (1 - G.t / 0.55) : 0;
-      drawText(g, q.a[G.slots[i]], p.label[0] + shake, p.label[1], 150, 48, 27, G.textAlpha, 29);
+      drawText(g, q.a[G.slots[i]], p.label[0] + shake, p.label[1], cur.as[0], cur.as[1], cur.as[2], G.textAlpha, cur.as[3]);
     }
 
     // القلوب
@@ -721,7 +812,7 @@
     // ظل الكرة ثم الكرة
     if (b.alpha > 0) {
       g.save(); g.globalAlpha = b.alpha;
-      var shx = b.x + 5, shy = b.y + 9, shr = BALL_R * 1.18 * b.scale;
+      var shx = b.x + 5 * bk, shy = b.y + 9 * bk, shr = BALL_R * 1.18 * b.scale;
       var sg = g.createRadialGradient(shx, shy, shr * 0.15, shx, shy, shr);
       sg.addColorStop(0, 'rgba(60,28,6,0.5)'); sg.addColorStop(0.6, 'rgba(60,28,6,0.26)'); sg.addColorStop(1, 'rgba(60,28,6,0)');
       g.fillStyle = sg; g.beginPath(); g.arc(shx, shy, shr, 0, Math.PI * 2); g.fill();
@@ -735,11 +826,11 @@
 
     // علامة الخطأ فوق الكرة
     if (G.pocket >= 0 && G.mode === 'wrong') {
-      var xa = smooth(G.t / 0.12) * (1 - smooth((G.t - 0.75) / 0.35)), xs = 17 * (0.7 + 0.3 * easeOut(G.t / 0.2));
+      var xk = Math.max(bk, 0.6), xa = smooth(G.t / 0.12) * (1 - smooth((G.t - 0.75) / 0.35)), xs = 17 * xk * (0.7 + 0.3 * easeOut(G.t / 0.2));
       g.save(); g.globalAlpha = xa; g.lineCap = 'round'; g.translate(b.x, b.y);
-      g.strokeStyle = '#fff3e0'; g.lineWidth = 13;
+      g.strokeStyle = '#fff3e0'; g.lineWidth = 13 * xk;
       g.beginPath(); g.moveTo(-xs, -xs); g.lineTo(xs, xs); g.moveTo(xs, -xs); g.lineTo(-xs, xs); g.stroke();
-      g.strokeStyle = '#c8201c'; g.lineWidth = 8;
+      g.strokeStyle = '#c8201c'; g.lineWidth = 8 * xk;
       g.beginPath(); g.moveTo(-xs, -xs); g.lineTo(xs, xs); g.moveTo(xs, -xs); g.lineTo(-xs, xs); g.stroke();
       g.restore();
     }
@@ -771,6 +862,14 @@
       roundRect(g, LW / 2 - 215, 610, 430, 54, 27); g.fillStyle = 'rgba(58,28,10,0.82)'; g.fill();
       drawText(g, 'ارفع إصبعك ثم ضعه لتكمل', LW / 2, 637, 390, 27, 16, 1, 18);
       g.restore();
+    }
+
+    // تعتيم الانتقال بين لوحين، ورسالة الانتظار إن تأخرت صورة اللوح التالي
+    if (G.fade > 0) {
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = 'rgba(29,15,6,' + clamp(G.fade, 0, 1).toFixed(4) + ')'; g.fillRect(0, 0, canvas.width, canvas.height);
+      g.restore();
+      if (G.mode === 'leave' && G.t > 0.7) drawText(g, 'جارٍ التحميل…', LW / 2, LH / 2, 400, 30, 16, 1, 18);
     }
 
     // اللوحات
@@ -880,7 +979,7 @@
     var dx = cx - pointer.x, dy = cy - pointer.y;
     pointer.x = cx; pointer.y = cy;
     if (pointer.downBtn || view.blocked || G.paused || G.mode !== 'play' || G.locked) return;
-    moveBall(dx / view.s, dy / view.s);
+    moveBall(dx / view.s * GAIN, dy / view.s * GAIN);
   }
   function onUp(id, cx, cy, cancelled) {
     if (id !== pointer.id) return;
@@ -950,6 +1049,24 @@
   function loadImage(src) {
     return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; });
   }
+  // صورة اللوح رقم i. تُحمَّل مرة واحدة، وإن تعذّرت صورة لوح غير الأول لُعب سؤاله على اللوح الأول.
+  function loadLevelImage(i) {
+    var lv = LEVELS[i];
+    if (lv.promise) return lv.promise;
+    var assets = window.MASAR_ASSETS || {};
+    var src = i === 0 ? (assets.board || lv.img) : ((assets.levels && assets.levels[i - 1]) || lv.img);
+    lv.promise = loadImage(src).then(function (im) {
+      if (im) { lv.image = im; if (cur === lv) boardImg = im; }
+      else if (i === 0) lv.failed = true;
+      else {
+        lv.broken = true;
+        if (cur === lv) { curIndex = -1; setLevel(0); if (G.mode === 'play' || G.mode === 'enter') resetBall(); }
+      }
+      return im;
+    });
+    return lv.promise;
+  }
+  function preloadLevels(i) { if (i < LEVELS.length) loadLevelImage(i).then(function () { preloadLevels(i + 1); }); }
 
   function snapshot() {
     return { v: 1, qi: G.qi, slots: G.slots, hearts: G.hearts, firstTry: G.firstTry, wrongNow: G.wrongNow, over: G.mode === 'over', done: G.mode === 'done', muted: Sound.isMuted() };
@@ -957,11 +1074,11 @@
 
   function start(saved) {
     canvas = doc.getElementById('game'); ctx = canvas.getContext('2d');
-    buildField(); buildMarbleTexture(); buildSpark();
+    buildMarbleTexture(); buildSpark();
     newGame();
     // بعد تحديث الصفحة: يعود اللاعب إلى السؤال نفسه وبالقلوب نفسها
     if (saved && saved.v === 1 && saved.qi >= 0 && saved.qi < QUESTIONS.length && saved.slots && saved.slots.length === 3) {
-      G.qi = saved.qi; G.slots = saved.slots.slice(0, 3); G.hearts = clamp(saved.hearts | 0, 0, MAX_HEARTS);
+      loadQuestion(saved.qi); resetBall(); G.slots = saved.slots.slice(0, 3); G.hearts = clamp(saved.hearts | 0, 0, MAX_HEARTS);
       G.firstTry = saved.firstTry | 0; G.wrongNow = !!saved.wrongNow;
       if (saved.muted) Sound.setMuted(true);
       if (saved.done) { G.ball.alpha = 0; setMode('done'); } else if (saved.over || G.hearts <= 0) { G.hearts = 0; setMode('over'); }
@@ -975,19 +1092,23 @@
     var assets = window.MASAR_ASSETS || {};
     var fontReady = (doc.fonts && doc.fonts.load) ? Promise.all([doc.fonts.load('800 40px "MasarFont"', 'السؤال'), doc.fonts.load('800 40px "MasarFontLatin"', '123')]).catch(function () {}) : Promise.resolve();
     var timeout = new Promise(function (r) { setTimeout(r, 2500); });
-    Promise.all([loadImage(assets.board || 'assets/board.jpg'), loadImage(assets.hearts || 'assets/hearts.png'), Promise.race([fontReady, timeout])]).then(function (r) {
-      boardImg = r[0]; heartsImg = r[1];
+    Promise.all([loadLevelImage(0), loadImage(assets.hearts || 'assets/hearts.png'), Promise.race([fontReady, timeout]), loadLevelImage(curIndex)]).then(function (r) {
+      heartsImg = r[1];
       window.requestAnimationFrame(frame);
+      preloadLevels(1);
     });
     try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(snapshot); } catch (e) {}
   }
 
   // منفذ للاختبار
   window.__masar = {
-    G: G, GEO: GEO, QUESTIONS: QUESTIONS, view: view, pointer: pointer, HIT_R: HIT_R, BALL_R: BALL_R, START: START,
+    G: G, GEO: GEO1, QUESTIONS: QUESTIONS, view: view, pointer: pointer, HIT_R: HIT_R, BALL_R: BALL_R, START: START,
     wallDist: function (x, y) { return wallDist(x, y); }, update: update, draw: draw, newGame: newGame, resize: resize,
     down: onDown, move: onMove, up: onUp, buttons: function () { return buttons; }, rot: function () { return rot; },
-    rollBall: rollBall, snapshot: snapshot, moveBall: moveBall, shouldBlock: shouldBlock
+    rollBall: rollBall, snapshot: snapshot, moveBall: moveBall, shouldBlock: shouldBlock,
+    LEVELS: LEVELS, level: function () { return curIndex; }, LW: function () { return LW; }, hitR: function () { return HIT_R; }, ballR: function () { return BALL_R; },
+    gain: function () { return GAIN; }, startPos: function () { return START; }, geo: function () { return GEO; }, levelOf: levelOf,
+    goTo: function (qi) { loadQuestion(qi); resetBall(); G.ball.alpha = 1; G.ball.scale = 1; G.textAlpha = 1; G.fade = 0; G.fadeIn = false; G.locked = false; setMode('play'); }
   };
 
   function boot() {
