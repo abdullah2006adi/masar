@@ -28,7 +28,7 @@
   var HIT_R = 19;           // المسافة التي تُحسب عندها الكرة ملامسة للطرف
   var GAIN = 1;             // نسبة حركة الكرة إلى حركة الإصبع (أقل من 1 في الألواح الضيقة لتسهل الدقة)
   var START = { x: 1127, y: 388 };
-  var MAX_HEARTS = 3;
+  var MAX_HEARTS = 7;
   var FONT = '"MasarFont", "MasarFontLatin", "Vazirmatn", "Segoe UI", Tahoma, Arial, sans-serif';
   var RLM = '\u200F';
 
@@ -51,6 +51,18 @@
     pauseBtn: { x: 1150, y: 52, w: 78, h: 78 },
     question: { x: 640, y: 71, maxW: 486 }
   };
+
+  /* القلوب تُصفّ في سطر واحد داخل المكان المرسوم لها على اللوح (يسار كلمة «الفرص»).
+     zone: مواضع القلوب الثلاثة الأصلية في الصورة، ومنها يُعرف المكان والارتفاع.
+     كلما زاد MAX_HEARTS صغر القلب ليسع السطر. أول قلب في الناتج هو الأيسر، وهو أول ما يُفقد. */
+  var HEART_SPR = [{ sx: 0, sw: 112, sh: 104 }, { sx: 112, sw: 114, sh: 104 }, { sx: 226, sw: 114, sh: 104 }];
+  function heartSlots(zone, dy) {
+    var x0 = zone[0].x, span = zone[2].x + zone[2].w - x0, asp = zone[0].h / zone[0].w, cy = zone[0].y + zone[0].h / 2 + (dy || 0);
+    var n = MAX_HEARTS, w = Math.min(zone[0].w, span / (1 + 0.86 * (n - 1))), p = n > 1 ? (span - w) / (n - 1) : 0, out = [], i, sp;
+    for (i = 0; i < n; i++) { sp = HEART_SPR[i % 3]; out.push({ x: x0 + p * i, y: cy - w * asp / 2, w: w, h: w * asp, sx: sp.sx, sw: sp.sw, sh: sp.sh }); }
+    return out;
+  }
+  GEO1.hearts = heartSlots(GEO1.hearts, 0);
   var GEO = GEO1;           // هندسة اللوح الحالي
 
   /* ------------------------------------------------------------------
@@ -67,13 +79,13 @@
       if (!d || !d.polys || !d.polys.length || !d.pockets || d.pockets.length !== 3 || !d.hearts || d.hearts.length !== 3) continue;
       var pk = [], hs = [];
       for (k = 0; k < 3; k++) {
-        var p = d.pockets[k], h = d.hearts[k], sp = GEO1.hearts[k];
+        var p = d.pockets[k], h = d.hearts[k], sp = HEART_SPR[k];
         pk.push({ cx: p.cx, cy: p.cy, r: p.r, box: p.box, label: p.label, path: p.path });
         hs.push({ x: h[0], y: h[1], w: h[2], h: h[3], sx: sp.sx, sw: sp.sw, sh: sp.sh });
       }
       LEVELS.push({
         first: false, img: d.img, w: d.w, ball: d.ball, hit: d.hit, gain: d.gain, start: d.start, polys: d.polys, dark: !!d.dark,
-        geo: { pockets: pk, hearts: hs, pauseBtn: { x: d.pause[0], y: d.pause[1], w: d.pause[2], h: d.pause[3] }, question: { x: d.q[0], y: d.q[1], maxW: d.q[2] } },
+        geo: { pockets: pk, hearts: heartSlots(hs, 4), pauseBtn: { x: d.pause[0], y: d.pause[1], w: d.pause[2], h: d.pause[3] }, question: { x: d.q[0], y: d.q[1], maxW: d.q[2] } },
         qs: [d.q[3], Math.round(d.q[3] * 0.65), Math.round(d.q[3] * 0.63)], as: [d.lw, d.as, Math.round(d.as * 0.56), Math.round(d.as * 0.6)]
       });
     }
@@ -1069,7 +1081,7 @@
   function preloadLevels(i) { if (i < LEVELS.length) loadLevelImage(i).then(function () { preloadLevels(i + 1); }); }
 
   function snapshot() {
-    return { v: 1, qi: G.qi, slots: G.slots, hearts: G.hearts, firstTry: G.firstTry, wrongNow: G.wrongNow, over: G.mode === 'over', done: G.mode === 'done', muted: Sound.isMuted() };
+    return { v: 2, qi: G.qi, slots: G.slots, hearts: G.hearts, firstTry: G.firstTry, wrongNow: G.wrongNow, over: G.mode === 'over', done: G.mode === 'done', muted: Sound.isMuted() };
   }
 
   function start(saved) {
@@ -1077,11 +1089,14 @@
     buildMarbleTexture(); buildSpark();
     newGame();
     // بعد تحديث الصفحة: يعود اللاعب إلى السؤال نفسه وبالقلوب نفسها
-    if (saved && saved.v === 1 && saved.qi >= 0 && saved.qi < QUESTIONS.length && saved.slots && saved.slots.length === 3) {
-      loadQuestion(saved.qi); resetBall(); G.slots = saved.slots.slice(0, 3); G.hearts = clamp(saved.hearts | 0, 0, MAX_HEARTS);
+    // لعبة محفوظة من النسخة ذات الفرص الثلاث (v: 1): يبقى ما فُقد من القلوب كما هو وتُحسب البقية من سبع.
+    if (saved && (saved.v === 1 || saved.v === 2) && saved.qi >= 0 && saved.qi < QUESTIONS.length && saved.slots && saved.slots.length === 3) {
+      var old = saved.v === 1;
+      loadQuestion(saved.qi); resetBall(); G.slots = saved.slots.slice(0, 3);
+      G.hearts = clamp((saved.hearts | 0) + (old ? MAX_HEARTS - 3 : 0), 0, MAX_HEARTS);
       G.firstTry = saved.firstTry | 0; G.wrongNow = !!saved.wrongNow;
       if (saved.muted) Sound.setMuted(true);
-      if (saved.done) { G.ball.alpha = 0; setMode('done'); } else if (saved.over || G.hearts <= 0) { G.hearts = 0; setMode('over'); }
+      if (saved.done) { G.ball.alpha = 0; setMode('done'); } else if ((saved.over && !old) || G.hearts <= 0) { G.hearts = 0; setMode('over'); }
     }
     resize(); bindInput();
     try {
@@ -1107,7 +1122,7 @@
     down: onDown, move: onMove, up: onUp, buttons: function () { return buttons; }, rot: function () { return rot; },
     rollBall: rollBall, snapshot: snapshot, moveBall: moveBall, shouldBlock: shouldBlock,
     LEVELS: LEVELS, level: function () { return curIndex; }, LW: function () { return LW; }, hitR: function () { return HIT_R; }, ballR: function () { return BALL_R; },
-    gain: function () { return GAIN; }, startPos: function () { return START; }, geo: function () { return GEO; }, levelOf: levelOf,
+    maxHearts: MAX_HEARTS, gain: function () { return GAIN; }, startPos: function () { return START; }, geo: function () { return GEO; }, levelOf: levelOf,
     goTo: function (qi) { loadQuestion(qi); resetBall(); G.ball.alpha = 1; G.ball.scale = 1; G.textAlpha = 1; G.fade = 0; G.fadeIn = false; G.locked = false; setMode('play'); }
   };
 
