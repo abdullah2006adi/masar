@@ -90,6 +90,16 @@
     }
   })();
   var cur = LEVELS[0], curIndex = -1;
+
+  /* موضع عبارة «ضع إصبعك في أي مكان على الشاشة» المرسومة في صورة كل لوح (بوحدات اللوح: يسار، أعلى، يمين، أسفل).
+     قيست من الصور نفسها. العبارة تتوهج أول ثلاث ثوانٍ من كل لعبة.
+     أربعة أرقام زائدة تعني مستطيلًا يُستثنى (ظل جيب قريب من العبارة في اللوح السابع). */
+  var PHRASE = {
+    'assets/board.jpg': [911, 646, 1215, 676], 'assets/board2.jpg': [795, 642, 1061, 674], 'assets/board3.jpg': [790, 640, 1056, 672],
+    'assets/board4.jpg': [723, 637, 1048, 674], 'assets/board5.jpg': [726, 636, 1053, 673], 'assets/board6.jpg': [783, 642, 1047, 678],
+    'assets/board7.jpg': [910, 644, 1214, 676, 900, 630, 1016, 649], 'assets/board8.jpg': [725, 638, 1053, 677]
+  };
+  var HINT_SECS = 3;
   // لوح السؤال رقم qi. اللوح الذي تعذّر تحميل صورته يُستبدل باللوح الأول.
   /* مستويات السهولة والصعوبة. يختارها اللاعب في أول اللعبة، والكرة تتبع الإصبع بالسرعة نفسها فيها كلها.
      boards: الألواح التي تُلعب (السهل على الألواح الأربعة ذات المسارات الأوسع).
@@ -414,6 +424,7 @@
     from: null, to: null,    // انزلاق الكرة
     textAlpha: 1,
     heartFx: null,           // {i, t}
+    hint: 0,                 // ما بقي من توهج عبارة «ضع إصبعك…» بالثواني
     flash: 0,
     sparks: [],
     spawnAcc: 0,
@@ -451,6 +462,7 @@
   function chooseDiff() { G.choosing = true; G.paused = true; }
   function startDiff(d) { G.diff = d; curIndex = -1; G.choosing = false; newGame(); }
   function newGame() {
+    G.hint = HINT_SECS;
     G.hearts = MAX_HEARTS; G.firstTry = 0; G.heartFx = null; G.flash = 0; G.sparks = [];
     G.locked = false; G.paused = false; G.textAlpha = 1; G.fade = 0; G.fadeIn = false;
     loadQuestion(0); resetBall(); G.ball.alpha = 1; G.ball.scale = 1;
@@ -544,6 +556,7 @@
     var b = G.ball, i;
     if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 2.6);
     if (G.heartFx) { G.heartFx.t += dt; if (G.heartFx.t > 0.55) G.heartFx = null; }
+    if (G.hint > 0) G.hint = Math.max(0, G.hint - dt);
     if (G.locked && pointer.id !== null) G.lockHint += dt; else G.lockHint = 0;
     for (i = G.sparks.length - 1; i >= 0; i--) {
       var s = G.sparks[i]; s.life += dt; s.x += s.vx * dt; s.y += s.vy * dt;
@@ -787,6 +800,73 @@
     g.font = '700 ' + Math.round(22 * view.dpr) + 'px Tahoma, Arial, sans-serif'; g.fillText('جارٍ التحميل…', canvas.width / 2, canvas.height / 2);
   }
 
+  /* توهج عبارة «ضع إصبعك في أي مكان على الشاشة»: تُؤخذ حروفها المرسومة من صورة اللوح نفسها،
+     فتضيء الحروف بلون ذهبي ويحيط بها وهج ناعم، كأن ضوءًا يقع عليها. يشتد سريعًا، ينبض مرتين، ثم يخبو. */
+  function hintArt(lv) {
+    if (lv.hintArt !== undefined) return lv.hintArt;
+    lv.hintArt = null;
+    var box = PHRASE[lv.img], img = lv.image;
+    if (!box || !img) return null;
+    try {
+      var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = ih / LH;
+      var pad = 4, x0 = Math.max(0, Math.floor((box[0] - pad) * k)), y0 = Math.max(0, Math.floor((box[1] - pad) * k));
+      var x1 = Math.min(iw, Math.ceil((box[2] + pad) * k)), y1 = Math.min(ih, Math.ceil((box[3] + pad) * k)), w = x1 - x0, h = y1 - y0;
+      function mk(cw, ch) { var c = doc.createElement('canvas'); c.width = cw; c.height = ch; return c; }
+      var ink = mk(w, h), ix = ink.getContext('2d'); ix.drawImage(img, x0, y0, w, h, 0, 0, w, h);
+      var d = ix.getImageData(0, 0, w, h), px = d.data, gd = ix.createImageData(w, h), gp = gd.data, i;
+      for (i = 0; i < px.length; i += 4) {
+        var lum = (px[i] + px[i + 1] + px[i + 2]) / 3, a = clamp((118 - lum) / 58, 0, 1);   // الحروف الداكنة فقط
+        gp[i] = 255; gp[i + 1] = 200; gp[i + 2] = 80; gp[i + 3] = Math.round(255 * a);       // نسخة ذهبية منها للضوء
+        px[i + 3] = Math.round(255 * clamp((172 - lum) / 40, 0, 1));                         // والحروف بلونها المرسوم وحوافها الناعمة
+      }
+      ix.putImageData(d, 0, 0);
+      var gold = mk(w, h), gx = gold.getContext('2d'); gx.putImageData(gd, 0, 0);
+      if (box.length >= 8) {
+        var ex = box[4] * k - x0, ey = box[5] * k - y0, ew = (box[6] - box[4]) * k, eh = (box[7] - box[5]) * k;
+        ix.clearRect(ex, ey, ew, eh); gx.clearRect(ex, ey, ew, eh);
+      }
+      // وهج ناعم: الحروف الذهبية مصغّرة ثم مكبّرة تتمدد ضوءًا حولها
+      function soft(f, gain, r, gg, b) {
+        var sw = Math.max(2, Math.round(w / f)), sh = Math.max(2, Math.round(h / f)), sm = mk(sw + 8, sh + 8), sx = sm.getContext('2d');
+        sx.imageSmoothingEnabled = true; sx.drawImage(gold, 4, 4, sw, sh);
+        var sd = sx.getImageData(0, 0, sm.width, sm.height), sp = sd.data;       // الخطوط الرفيعة تخفت حين تُصغَّر، فيُقوّى ضوؤها
+        for (var j = 0; j < sp.length; j += 4) { sp[j] = r; sp[j + 1] = gg; sp[j + 2] = b; sp[j + 3] = Math.min(255, sp[j + 3] * gain); }
+        sx.putImageData(sd, 0, 0); return sm;
+      }
+      lv.hintArt = { ink: ink, gold: gold, near: soft(4, 5, 255, 226, 120), far: soft(9, 8, 255, 150, 30), x: x0 / k, y: y0 / k, w: w / k, h: h / k };
+    } catch (e) { lv.hintArt = null; }
+    return lv.hintArt;
+  }
+  function drawHint(g) {
+    var t = HINT_SECS - G.hint, env = smooth(t / 0.25) * (1 - smooth((t - (HINT_SECS - 0.7)) / 0.7));
+    if (env <= 0) return;
+    var a = env * (0.8 + 0.2 * Math.cos(t * Math.PI * 2 / 1.1)), art = hintArt(cur), k, ang;
+    g.save();
+    if (art) {
+      var cxp = art.x + art.w / 2, cyp = art.y + art.h / 2;
+      // ضوء دافئ يحيط بالعبارة ويلوّن الخشب حولها
+      g.globalAlpha = 0.95 * a; g.drawImage(art.far, cxp - art.w * 0.6, cyp - art.h * 1.35, art.w * 1.2, art.h * 2.7);
+      g.globalAlpha = 0.6 * a; g.drawImage(art.far, cxp - art.w * 0.64, cyp - art.h * 1.7, art.w * 1.28, art.h * 3.4);
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 0.8 * a; g.drawImage(art.near, cxp - art.w * 0.54, cyp - art.h * 0.95, art.w * 1.08, art.h * 1.9);
+      g.globalAlpha = 0.8 * a; g.drawImage(art.near, cxp - art.w * 0.53, cyp - art.h * 0.8, art.w * 1.06, art.h * 1.6);
+      // حافة ذهبية مضيئة حول كل حرف
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = a;
+      for (k = 0; k < 8; k++) { ang = k * Math.PI / 4; g.drawImage(art.gold, art.x + Math.cos(ang) * 1.6, art.y + Math.sin(ang) * 1.6, art.w, art.h); }
+      // ثم الحروف بلونها المرسوم فوق الضوء، فتبقى مقروءة
+      g.globalAlpha = 1; g.drawImage(art.ink, art.x, art.y, art.w, art.h);
+    } else {
+      // إن تعذّرت قراءة الصورة: ضوء دافئ على موضع العبارة
+      var bx = PHRASE[cur.img]; if (bx) {
+        var mx = (bx[0] + bx[2]) / 2, my = (bx[1] + bx[3]) / 2, r = (bx[2] - bx[0]) * 0.6;
+        var gr = g.createRadialGradient(mx, my, 0, mx, my, r); gr.addColorStop(0, 'rgba(255,190,70,0.7)'); gr.addColorStop(1, 'rgba(255,190,70,0)');
+        g.globalAlpha = a; g.translate(mx, my); g.scale(1, 0.22); g.translate(-mx, -my);
+        g.fillStyle = gr; g.fillRect(mx - r, my - r, 2 * r, 2 * r);
+      }
+    }
+    g.restore();
+  }
+
   function draw() {
     var g = ctx, d = view.dpr, s = view.s, b = G.ball, i, p;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -797,6 +877,7 @@
     g.setTransform(s * d, 0, 0, s * d, view.ox * d, view.oy * d);
     g.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
     if (boardImg) g.drawImage(boardImg, 0, 0, LW, LH);
+    if (G.hint > 0) drawHint(g);
     var bk = BALL_R / 24;        // نسبة حجم الكرة إلى كرة اللوح الأول
 
     // السؤال والإجابات
@@ -1154,6 +1235,7 @@
     LEVELS: LEVELS, level: function () { return curIndex; }, LW: function () { return LW; }, hitR: function () { return HIT_R; }, ballR: function () { return BALL_R; },
     maxHearts: MAX_HEARTS, gain: function () { return 1; }, startPos: function () { return START; }, geo: function () { return GEO; }, levelOf: levelOf,
     DIFFS: DIFFS, setDiff: function (d) { startDiff(d); }, chooseDiff: chooseDiff, boardsOf: diffBoards,
+    PHRASE: PHRASE, hintArt: function () { return hintArt(cur); },
     goTo: function (qi) { G.choosing = false; G.paused = false;  loadQuestion(qi); resetBall(); G.ball.alpha = 1; G.ball.scale = 1; G.textAlpha = 1; G.fade = 0; G.fadeIn = false; G.locked = false; setMode('play'); }
   };
 
