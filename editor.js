@@ -117,7 +117,7 @@ const XL={
   <button class="btn" id="qedCancel" type="button">إلغاء</button>\
   <button class="btn ok" id="qedSave" type="button">حفظ والعودة</button>\
   <input type="file" id="qedFile" accept=".xlsx,.csv,.txt,text/csv" hidden></div>\
- <p class="help">سؤال في كل سطر. من إكسل: العمود A السؤال، B الإجابة الصحيحة، C و D الإجابتان غير الصحيحتين. ويمكنك أيضًا نسخ الخلايا من إكسل ولصقها في أي خانة هنا.</p>\
+ <p class="help">سؤال في كل سطر. من إكسل: العمود A السؤال، B الإجابة الصحيحة، C و D الإجابتان غير الصحيحتين. انسخ الخلايا من إكسل، ثم اضغط «لصق من إكسل» أو Ctrl+V في أي مكان هنا.</p>\
  <div class="pbox" id="qedPbox" hidden><b>لصق من إكسل</b>\
   <p>حدّد في إكسل الأعمدة الأربعة: السؤال، ثم الإجابة الصحيحة، ثم الإجابتين غير الصحيحتين، وانسخها (Ctrl+C)، ثم الصقها في المربع (Ctrl+V). على الجوال: اضغط مطولًا داخل المربع واختر «لصق».</p>\
   <textarea id="qedPtxt" placeholder="الصق هنا" aria-label="الصق الخلايا المنسوخة من إكسل هنا" spellcheck="false"></textarea>\
