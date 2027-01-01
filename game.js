@@ -20,6 +20,56 @@
   ];
 
   /* ------------------------------------------------------------------
+     الأسئلة التي يحفظها المعلّم من «تعديل الأسئلة» (editor.js).
+     تُحفظ في ذاكرة المتصفح على هذا الجهاز (localStorage)، وفي حفظ الجولة أيضًا إن لم تتوفر تلك الذاكرة.
+     صيغتها في المحرر: { q: السؤال، a: [الإجابة الصحيحة، غير صحيحة، غير صحيحة] }.
+     ------------------------------------------------------------------ */
+  var DEFAULT_Q = QUESTIONS.slice(), QS_KEY = 'masar.questions.v1', customQs = null;
+  function wrongsOf(x) { var w = []; for (var k = 0; k < 3; k++) if (k !== x.c) w.push(x.a[k]); return w; }
+  function qsig(list) {
+    var s = JSON.stringify(list.map(function (x) { return [x.q, x.a[x.c]].concat(wrongsOf(x)); })), h = 5381;
+    for (var i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(36) + '.' + list.length;
+  }
+  var SIG_DEFAULT = qsig(DEFAULT_Q);
+  function validList(v) {
+    if (!v || !v.length || v.length > 500) return false;
+    for (var i = 0; i < v.length; i++) {
+      var x = v[i]; if (!x || typeof x.q !== 'string' || !x.q.trim() || !x.a || x.a.length !== 3) return false;
+      for (var k = 0; k < 3; k++) if (typeof x.a[k] !== 'string' || !x.a[k].trim()) return false;
+    }
+    return true;
+  }
+  // من صيغة المحرر إلى صيغة اللعبة؛ السؤال المطابق لسؤال أصلي يعود كما كان (ومنه ترتيب السؤال الأول كما في الفيديو)
+  function toGame(list) {
+    return list.map(function (x) {
+      var q = x.q.trim(), a = x.a.map(function (t) { return t.trim(); });
+      for (var i = 0; i < DEFAULT_Q.length; i++) {
+        var d = DEFAULT_Q[i], w = wrongsOf(d);
+        if (d.q === q && d.a[d.c] === a[0] && ((w[0] === a[1] && w[1] === a[2]) || (w[0] === a[2] && w[1] === a[1]))) return d;
+      }
+      return { q: q, a: a, c: 0 };
+    });
+  }
+  function editorList() { return QUESTIONS.map(function (x) { return { q: x.q, a: [x.a[x.c]].concat(wrongsOf(x)) }; }); }
+  function setQuestions(list, persist) {
+    var g = toGame(list), stored = false;
+    QUESTIONS.length = 0; for (var i = 0; i < g.length; i++) QUESTIONS.push(g[i]);
+    customQs = qsig(QUESTIONS) === SIG_DEFAULT ? null : editorList();
+    if (persist) {
+      try {
+        if (customQs) window.localStorage.setItem(QS_KEY, JSON.stringify(customQs)); else window.localStorage.removeItem(QS_KEY);
+        stored = true;
+      } catch (e) { stored = false; }
+    }
+    return stored;
+  }
+  try {
+    var rawQs = window.localStorage && window.localStorage.getItem(QS_KEY);
+    if (rawQs) { var lsQs = JSON.parse(rawQs); if (validList(lsQs)) setQuestions(lsQs, false); }
+  } catch (e) {}
+
+  /* ------------------------------------------------------------------
      مقاسات اللوح (بوحدة 1280×720 كما في الفيديو)
      ------------------------------------------------------------------ */
   // هذه القيم للوح الأول، وتتبدّل مع كل مستوى (انظر setLevel)
@@ -411,6 +461,7 @@
     mode: 'play',            // play | hit | arrive | correct | wrong | leave | enter | over | done
     diff: 1,                 // 0 سهل، 1 متوسط، 2 صعب
     choosing: false,         // شاشة اختيار المستوى ظاهرة
+    editing: false,          // نافذة «تعديل الأسئلة» مفتوحة فوق اللعبة
     t: 0,                    // زمن الحالة الحالية بالثواني
     qi: 0,                   // رقم السؤال
     slots: [0, 1, 2],        // أي إجابة في كل جيب (أعلى، وسط، أسفل)
@@ -988,8 +1039,9 @@
     // اللوحات
     buttons = [];
     if (G.choosing) {
-      panel(g, 'اختر المستوى', ['السهل للصغار، والصعب للكبار'], [
-        { id: 'd0', label: DIFFS[0].name }, { id: 'd1', label: DIFFS[1].name }, { id: 'd2', label: DIFFS[2].name }]);
+      var chBtns = [{ id: 'd0', label: DIFFS[0].name }, { id: 'd1', label: DIFFS[1].name }, { id: 'd2', label: DIFFS[2].name }];
+      if (window.MasarEditor) chBtns.push({ id: 'edit', label: 'تعديل الأسئلة' });
+      panel(g, 'اختر المستوى', ['السهل للصغار، والصعب للكبار', 'عدد الأسئلة: ' + QUESTIONS.length], chBtns);
     } else if (G.paused) {
       var bs = [{ id: 'resume', label: 'متابعة اللعب' }, { id: 'restart', label: 'إعادة من البداية' }, { id: 'choose', label: 'تغيير المستوى' }, { id: 'sound', label: Sound.isMuted() ? 'الصوت: متوقف' : 'الصوت: يعمل' }];
       if (canFullscreen()) bs.push({ id: 'full', label: isFullscreen() ? 'الخروج من ملء الشاشة' : 'ملء الشاشة' });
@@ -1057,6 +1109,7 @@
     if (id === 'resume') G.paused = false;
     else if (id === 'restart') newGame();
     else if (id === 'choose') chooseDiff();
+    else if (id === 'edit') { if (window.MasarEditor && G.choosing) { G.editing = true; pointer.id = null; window.MasarEditor.open(); } }
     else if (id === 'd0' || id === 'd1' || id === 'd2') startDiff(+id.charAt(1));
     else if (id === 'sound') Sound.setMuted(!Sound.isMuted());
     else if (id === 'pause') { if (G.mode !== 'over' && G.mode !== 'done') G.paused = true; }
@@ -1148,7 +1201,7 @@
     window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
     try { var so = window.screen && window.screen.orientation; if (so && so.addEventListener) so.addEventListener('change', function () { resize(); }); } catch (e) {}
     window.addEventListener('keydown', function (e) {
-      if (G.choosing) return;
+      if (G.choosing || G.editing) return;
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (G.paused) G.paused = false; else press('pause'); }
     });
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && G.mode !== 'over' && G.mode !== 'done') { G.paused = true; } });
@@ -1189,7 +1242,7 @@
   function preloadLevels(i) { if (i < LEVELS.length) loadLevelImage(i).then(function () { preloadLevels(i + 1); }); }
 
   function snapshot() {
-    return { v: 2, diff: G.diff, choosing: G.choosing, qi: G.qi, slots: G.slots, hearts: G.hearts, firstTry: G.firstTry, wrongNow: G.wrongNow, over: G.mode === 'over', done: G.mode === 'done', muted: Sound.isMuted() };
+    return { v: 2, qs: customQs, qsig: qsig(QUESTIONS), diff: G.diff, choosing: G.choosing, qi: G.qi, slots: G.slots, hearts: G.hearts, firstTry: G.firstTry, wrongNow: G.wrongNow, over: G.mode === 'over', done: G.mode === 'done', muted: Sound.isMuted() };
   }
 
   function start(saved) {
@@ -1198,7 +1251,12 @@
     newGame();
     // بعد تحديث الصفحة: يعود اللاعب إلى السؤال نفسه وبالقلوب نفسها
     // لعبة محفوظة من النسخة ذات الفرص الثلاث (v: 1): يبقى ما فُقد من القلوب كما هو وتُحسب البقية من سبع.
-    if (saved && (saved.v === 1 || saved.v === 2) && saved.qi >= 0 && saved.qi < QUESTIONS.length && saved.slots && saved.slots.length === 3) {
+    // أسئلة المعلّم المحفوظة مع الجولة، إن لم تكن في ذاكرة المتصفح
+    if (saved && !customQs && validList(saved.qs)) { setQuestions(saved.qs, false); newGame(); }
+    // تقدّم الجولة يعود فقط إن كانت الأسئلة هي نفسها التي لُعبت بها
+    var sameQs = saved && (saved.qsig || SIG_DEFAULT) === qsig(QUESTIONS);
+    if (saved && !sameQs && (saved.diff === 0 || saved.diff === 2)) { G.diff = saved.diff; curIndex = -1; newGame(); }
+    if (saved && sameQs && (saved.v === 1 || saved.v === 2) && saved.qi >= 0 && saved.qi < QUESTIONS.length && saved.slots && saved.slots.length === 3) {
       var old = saved.v === 1;
       // لعبة محفوظة قبل مستويات السهولة والصعوبة تكمل على المتوسط، وهو اللعبة كما كانت
       G.diff = (saved.diff === 0 || saved.diff === 2) ? saved.diff : 1; curIndex = -1;
@@ -1234,9 +1292,25 @@
     rollBall: rollBall, snapshot: snapshot, moveBall: moveBall, shouldBlock: shouldBlock,
     LEVELS: LEVELS, level: function () { return curIndex; }, LW: function () { return LW; }, hitR: function () { return HIT_R; }, ballR: function () { return BALL_R; },
     maxHearts: MAX_HEARTS, gain: function () { return 1; }, startPos: function () { return START; }, geo: function () { return GEO; }, levelOf: levelOf,
+    editorList: editorList, setQuestions: setQuestions, qsig: function () { return qsig(QUESTIONS); }, SIG_DEFAULT: SIG_DEFAULT, custom: function () { return customQs; },
     DIFFS: DIFFS, setDiff: function (d) { startDiff(d); }, chooseDiff: chooseDiff, boardsOf: diffBoards,
     PHRASE: PHRASE, hintArt: function () { return hintArt(cur); },
     goTo: function (qi) { G.choosing = false; G.paused = false;  loadQuestion(qi); resetBall(); G.ball.alpha = 1; G.ball.scale = 1; G.textAlpha = 1; G.fade = 0; G.fadeIn = false; G.locked = false; setMode('play'); }
+  };
+
+  // ما يحتاجه محرر الأسئلة من اللعبة
+  window.MASAR_Q = {
+    list: editorList,
+    defaults: function () { return DEFAULT_Q.map(function (x) { return { q: x.q, a: [x.a[x.c]].concat(wrongsOf(x)) }; }); },
+    valid: validList,
+    // يحفظ القائمة، ثم تبدأ لعبة جديدة بها بعد اختيار المستوى. يعيد true إن حُفظت في ذاكرة المتصفح
+    save: function (list) {
+      if (!validList(list)) return false;
+      var ok = setQuestions(list, true);
+      curIndex = -1; newGame(); chooseDiff();
+      return ok;
+    },
+    closed: function () { G.editing = false; pointer.id = null; }
   };
 
   function boot() {
