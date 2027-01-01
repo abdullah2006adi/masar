@@ -1313,9 +1313,16 @@
     closed: function () { G.editing = false; pointer.id = null; }
   };
 
+  // عنوان اللعبة منتهيًا بـ ‎#edit‎ (أو ‎#تعديل‎) يفتح «تعديل الأسئلة» مباشرة
+  function openEditorFromLink() {
+    var h = '';
+    try { h = decodeURIComponent(location.hash || ''); } catch (e) {}
+    if (h !== '#edit' && h !== '#تعديل') return;
+    setTimeout(function () { if (!window.MasarEditor || G.editing) return; chooseDiff(); press('edit'); }, 0);
+  }
   function boot() {
     var hot = window.claude && window.claude.hot;
-    if (hot && hot.ready) hot.ready(function (d) { start(d || {}); }); else start((hot && hot.data) || {});
+    if (hot && hot.ready) hot.ready(function (d) { start(d || {}); openEditorFromLink(); }); else { start((hot && hot.data) || {}); openEditorFromLink(); }
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
 })();
