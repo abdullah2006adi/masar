@@ -81,7 +81,7 @@ const XL={
 #qed .qr.bad input:placeholder-shown{border-color:#d9485f;background:#1d0a16}\
 #qed .del{width:38px;height:38px;border-radius:9px;border:1.5px solid #3550c8;background:#0d1436;color:#e8edff;font:400 22px/34px Tahoma,Arial,sans-serif;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}\
 #qed .del:hover,#qed .del:focus-visible{border-color:#ff6b81;color:#ff9aa8;outline:none;box-shadow:0 0 10px rgba(255,107,129,.35)}\
-#qed .head{display:grid;grid-template-columns:30px minmax(0,1.7fr) repeat(3,minmax(0,1fr)) 38px;gap:10px;padding:6px 22px 0;font-size:13px;font-weight:800;color:#8d9be0;-webkit-user-select:none;user-select:none}\
+#qed .head{display:grid;grid-template-columns:30px minmax(0,1.7fr) repeat(3,minmax(0,1fr)) 38px;gap:10px;padding:6px 22px 0;text-align:center;font-size:13px;font-weight:800;color:#8d9be0;-webkit-user-select:none;user-select:none}\
 #qed .head .c{color:#52c47f}#qed .head .w{color:#c0607a}\
 #qed .addw{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}\
 #qed .add{width:46px;height:46px;border-radius:12px;border:1.5px solid #3550c8;background:#0d1436;color:#ffd84a;font:800 30px/40px Tahoma,Arial,sans-serif;padding:0;cursor:pointer;touch-action:manipulation}\
