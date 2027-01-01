@@ -1,5 +1,5 @@
 /* المسار الضيق — «تعديل الأسئلة»: قائمة يحرّرها المعلّم، وزر (+) لسؤال جديد، واستيراد من إكسل.
-   لكل سؤال: خانة السؤال وبجانبها خانة الإجابة الصحيحة، وتحتها خانتا الإجابتين غير الصحيحتين.
+   سطر لكل سؤال: رقمه، ثم السؤال، ثم الإجابة الصحيحة، ثم الإجابتان غير الصحيحتين، ثم زر الحذف (على نمط الصورة التي أرسلها المعلّم).
    من إكسل: العمود A السؤال، B الإجابة الصحيحة، C و D الإجابتان غير الصحيحتين (كما في لعبة «القوة الرمي»). */
 (function () {
   'use strict';
@@ -52,50 +52,59 @@ const XL={
 };
 /*XL-END*/
 
+  // الشكل كما في الصورة التي أرسلها المعلّم: سطر لكل سؤال على خلفية كحلية داكنة، حواف ملوّنة لكل خانة
   var CSS = '\
-#qed{position:fixed;inset:0;z-index:50;display:none;background:rgba(20,9,2,.72);touch-action:pan-y;overscroll-behavior:contain;direction:rtl;font-family:Tahoma,"Segoe UI",Arial,sans-serif}\
+#qed{position:fixed;inset:0;z-index:50;display:none;background:rgba(3,6,20,.82);touch-action:pan-y;overscroll-behavior:contain;direction:rtl;font-family:"MasarFont","MasarFontLatin",Tahoma,"Segoe UI",Arial,sans-serif}\
 #qed.on{display:block}\
 #qed *{box-sizing:border-box;-webkit-user-select:text;user-select:text}\
-#qed .pn{position:absolute;inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));max-width:1040px;margin:0 auto;display:flex;flex-direction:column;border-radius:26px;background:#8a4b1d;padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.55)}\
-#qed .in{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:21px;background:linear-gradient(#d79a5c,#c5854a 50%,#b06f38);border:3px solid #f3d490;overflow:hidden}\
-#qed .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:2px solid rgba(110,60,20,.35)}\
-#qed h2{margin:0 0 0 auto;font:800 26px "MasarFont","MasarFontLatin",Tahoma,sans-serif;color:#3b1d08}\
-#qed .btn{font:800 17px "MasarFont","MasarFontLatin",Tahoma,sans-serif;border:0;border-radius:14px;padding:9px 16px;color:#3b1d08;background:linear-gradient(#f2cf93,#dcae6b);box-shadow:0 4px 0 #7a4318;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}\
-#qed .btn.ok{color:#fff;background:linear-gradient(#4ccb62,#27a047);box-shadow:0 4px 0 #17662b}\
-#qed .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7a4318}\
-#qed .help{margin:0;padding:6px 14px 0;font-size:14px;color:#4a250b}\
-#qed .msg{margin:8px 14px 0;padding:10px 12px;border-radius:12px;background:#fff3d6;color:#3b1d08;font-size:15px;line-height:1.6}\
+#qed .pn{position:absolute;inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));max-width:1240px;margin:0 auto;display:flex;flex-direction:column;border-radius:18px;background:#080c26;border:1.5px solid #27357a;box-shadow:0 14px 50px rgba(0,0,0,.6);overflow:hidden}\
+#qed .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1.5px solid #1c2760;background:#0a0f2e}\
+#qed h2{margin:0 0 0 auto;font-weight:800;font-size:24px;color:#ffd84a}\
+#qed .btn{font:800 16px "MasarFont","MasarFontLatin",Tahoma,sans-serif;border:1.5px solid #3550c8;border-radius:10px;padding:8px 14px;color:#fff;background:#0d1436;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:box-shadow .15s,border-color .15s}\
+#qed .btn:hover,#qed .btn:focus-visible{border-color:#5fd4ff;box-shadow:0 0 0 2px rgba(95,212,255,.25),0 0 12px rgba(95,212,255,.35);outline:none}\
+#qed .btn.ok{border-color:#2fae5f;background:#0c2a1c}\
+#qed .btn.ok:hover,#qed .btn.ok:focus-visible{border-color:#52e08a;box-shadow:0 0 12px rgba(82,224,138,.4)}\
+#qed .help{margin:0;padding:7px 14px 2px;font-size:13px;font-weight:600;color:#9fb0e8;font-family:Tahoma,"Segoe UI",Arial,sans-serif}\
+#qed .msg{margin:8px 12px 0;padding:9px 12px;border-radius:10px;background:#0d1436;border:1.5px solid #3550c8;color:#fff;font-size:14px;line-height:1.7;font-weight:600;font-family:Tahoma,"Segoe UI",Arial,sans-serif}\
 #qed .msg .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}\
-#qed .list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:10px 14px 16px}\
-#qed .card{position:relative;display:grid;grid-template-columns:34px 2fr 1fr;grid-template-rows:auto auto;gap:6px 8px;align-items:center;padding:10px 10px 10px 44px;margin-bottom:10px;border-radius:16px;background:rgba(255,236,200,.55);border:2px solid rgba(110,60,20,.25)}\
-#qed .card.bad{border-color:#c0392b;background:rgba(255,205,195,.7)}\
-#qed .card.new{animation:qednew 1.4s ease-out}\
-@keyframes qednew{from{background:#fff7a8}}\
-#qed .num{grid-row:1/3;font:800 20px "MasarFont","MasarFontLatin",Tahoma,sans-serif;color:#6b3410;text-align:center}\
-#qed .wr{grid-column:2/4;display:grid;grid-template-columns:1fr 1fr;gap:8px}\
-#qed input[type=text]{width:100%;min-width:0;font-size:16px;padding:9px 10px;border-radius:10px;border:2px solid #b98a55;background:#fffaf0;color:#2a1405;touch-action:manipulation;direction:rtl}\
-#qed input.ok{border-color:#27a047;background:#f1fff2}\
-#qed input.no{border-color:#c46a3c;background:#fff5ef}\
-#qed input:focus{outline:3px solid #f3d490;outline-offset:0}\
-#qed .del{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:#a0451c;color:#fff;font:700 20px/30px Tahoma,sans-serif;padding:0;cursor:pointer;touch-action:manipulation}\
-#qed .add{display:block;margin:4px auto 0;width:64px;height:64px;border-radius:50%;border:0;font:800 40px/64px Tahoma,sans-serif;color:#fff;background:linear-gradient(#4ccb62,#27a047);box-shadow:0 5px 0 #17662b;cursor:pointer;touch-action:manipulation}\
-#qed .addl{text-align:center;font-size:14px;color:#4a250b;margin:6px 0 0}\
-#qedToast{position:fixed;z-index:60;direction:rtl;font-family:Tahoma,"Segoe UI",Arial,sans-serif;left:50%;bottom:22px;transform:translateX(-50%);background:#2a1405;color:#fbe3b0;padding:10px 18px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none}\
+#qed .list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:8px 10px 14px;scrollbar-color:#3550c8 #0a0f2e}\
+#qed .qr{display:grid;grid-template-columns:30px minmax(0,1.7fr) repeat(3,minmax(0,1fr)) 38px;gap:10px;align-items:center;padding:7px 10px;margin-bottom:7px;border-radius:12px;background:#0b1030;border:1.5px solid #233079}\
+#qed .qr.bad{border-color:#d9485f}\
+#qed .qr.new{animation:qednew 1.4s ease-out}\
+@keyframes qednew{from{background:#1b2a6b}}\
+#qed .num{width:28px;height:28px;border-radius:50%;background:#1a2466;border:1.5px solid #2d3da0;color:#ffd84a;font-weight:800;font-size:13px;display:grid;place-items:center;-webkit-user-select:none;user-select:none}\
+#qed input[type=text]{width:100%;min-width:0;height:42px;font:800 16px "MasarFont","MasarFontLatin",Tahoma,sans-serif;padding:4px 12px;border-radius:10px;border:1.5px solid #2f45b5;background:#060a22;color:#fff;text-overflow:ellipsis;touch-action:manipulation;direction:rtl;transition:border-color .15s,box-shadow .15s}\
+#qed input[type=text]::placeholder{color:#56639a;font-weight:600}\
+#qed input.ok{border-color:#25964f}\
+#qed input.no{border-color:#7c2a45}\
+#qed input[type=text]:focus{outline:none;border-color:#5fd4ff;box-shadow:0 0 0 2px rgba(95,212,255,.25),0 0 14px rgba(95,212,255,.45);text-overflow:clip}\
+#qed .qr.bad input:placeholder-shown{border-color:#d9485f;background:#1d0a16}\
+#qed .del{width:38px;height:38px;border-radius:9px;border:1.5px solid #3550c8;background:#0d1436;color:#e8edff;font:400 22px/34px Tahoma,Arial,sans-serif;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}\
+#qed .del:hover,#qed .del:focus-visible{border-color:#ff6b81;color:#ff9aa8;outline:none;box-shadow:0 0 10px rgba(255,107,129,.35)}\
+#qed .head{display:grid;grid-template-columns:30px minmax(0,1.7fr) repeat(3,minmax(0,1fr)) 38px;gap:10px;padding:6px 22px 0;font-size:13px;font-weight:800;color:#8d9be0;-webkit-user-select:none;user-select:none}\
+#qed .head .c{color:#52c47f}#qed .head .w{color:#c0607a}\
+#qed .addw{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}\
+#qed .add{width:46px;height:46px;border-radius:12px;border:1.5px solid #3550c8;background:#0d1436;color:#ffd84a;font:800 30px/40px Tahoma,Arial,sans-serif;padding:0;cursor:pointer;touch-action:manipulation}\
+#qed .add:hover,#qed .add:focus-visible{border-color:#5fd4ff;box-shadow:0 0 14px rgba(95,212,255,.45);outline:none}\
+#qed .addl{font-size:14px;font-weight:800;color:#9fb0e8;-webkit-user-select:none;user-select:none}\
+#qedToast{position:fixed;z-index:60;direction:rtl;font:700 15px Tahoma,"Segoe UI",Arial,sans-serif;left:50%;bottom:22px;transform:translateX(-50%);background:#0d1436;border:1.5px solid #3550c8;color:#fff;padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.5)}\
 #qedToast.on{opacity:1}\
-@media (max-height:480px){#qed h2{font-size:20px}#qed .btn{font-size:15px;padding:7px 12px}#qed .top{padding:6px 10px}#qed .help{font-size:12px;padding-top:2px}#qed .card{padding:6px 6px 6px 40px;margin-bottom:6px}#qed input[type=text]{padding:6px 8px}}';
+@media (max-width:900px){#qed .qr,#qed .head{grid-template-columns:24px minmax(0,1.5fr) repeat(3,minmax(0,1fr)) 32px;gap:5px}#qed .qr{padding:5px 6px;margin-bottom:5px}#qed input[type=text]{height:36px;font-size:16px;padding:3px 7px;border-radius:8px}#qed .num{width:24px;height:24px;font-size:11px}#qed .del{width:32px;height:32px;font-size:19px;line-height:28px}}\
+@media (max-height:480px){#qed h2{font-size:18px}#qed .btn{font-size:13px;padding:5px 10px}#qed .top{padding:5px 8px;gap:5px}#qed .help{font-size:11px;padding:3px 10px 0}#qed .head{font-size:11px;padding-top:3px}#qed .list{padding:5px 6px 10px}}';
 
   var HTML = '\
-<div class="pn"><div class="in">\
+<div class="pn">\
  <div class="top"><h2>تعديل الأسئلة</h2>\
   <button class="btn" id="qedImp" type="button">استيراد من إكسل</button>\
   <button class="btn" id="qedReset" type="button">الأسئلة الأولى</button>\
   <button class="btn" id="qedCancel" type="button">إلغاء</button>\
   <button class="btn ok" id="qedSave" type="button">حفظ والعودة</button>\
   <input type="file" id="qedFile" accept=".xlsx,.csv,.txt,text/csv" hidden></div>\
- <p class="help">من إكسل: العمود A السؤال، B الإجابة الصحيحة، C و D الإجابتان غير الصحيحتين. ويمكنك أيضًا نسخ الخلايا من إكسل ولصقها في أي خانة هنا.</p>\
+ <p class="help">سؤال في كل سطر. من إكسل: العمود A السؤال، B الإجابة الصحيحة، C و D الإجابتان غير الصحيحتين. ويمكنك أيضًا نسخ الخلايا من إكسل ولصقها في أي خانة هنا.</p>\
  <div class="msg" id="qedImpMsg" hidden></div><div class="msg" id="qedMsg" hidden></div>\
+ <div class="head" aria-hidden="true"><span></span><span>السؤال</span><span class="c">الإجابة الصحيحة</span><span class="w">إجابة غير صحيحة</span><span class="w">إجابة غير صحيحة</span><span></span></div>\
  <div class="list" id="qedList"></div>\
-</div></div>';
+</div>';
 
   var root = null, draft = [], pendingImp = null, saveWarned = false, toastT = 0;
   var PH = ['السؤال', 'الإجابة الصحيحة', 'إجابة غير صحيحة', 'إجابة غير صحيحة'];
@@ -106,14 +115,14 @@ const XL={
   function inp(id, f, val, cls, ph, n) { return '<input type="text" id="' + id + '" data-f="' + f + '"' + (cls ? ' class="' + cls + '"' : '') + ' value="' + esc(val) + '" placeholder="' + ph + '" aria-label="' + ph + ' ' + n + '" autocomplete="off" enterkeyhint="next">'; }
   function cardHTML(x, i, fresh) {
     var n = i + 1;
-    return '<div class="card' + (x.chk && incomplete(x) ? ' bad' : '') + (fresh ? ' new' : '') + '" data-i="' + i + '"><div class="num">' + n + '</div>' +
+    return '<div class="qr' + (x.chk && incomplete(x) ? ' bad' : '') + (fresh ? ' new' : '') + '" data-i="' + i + '"><div class="num">' + n + '</div>' +
       inp('qedq' + i, 'q', x.q, '', PH[0], n) + inp('qeda' + i + '_0', '0', x.a[0], 'ok', PH[1], n) +
-      '<div class="wr">' + inp('qeda' + i + '_1', '1', x.a[1], 'no', PH[2], n) + inp('qeda' + i + '_2', '2', x.a[2], 'no', PH[3], n) + '</div>' +
+      inp('qeda' + i + '_1', '1', x.a[1], 'no', PH[2], n) + inp('qeda' + i + '_2', '2', x.a[2], 'no', PH[3], n) +
       '<button class="del" type="button" data-del="' + i + '" title="حذف السؤال ' + n + '" aria-label="حذف السؤال ' + n + '">×</button></div>';
   }
   function render(fresh) {
     $('qedList').innerHTML = draft.map(function (x, i) { return cardHTML(x, i, fresh && fresh[i]); }).join('') +
-      '<button class="add" id="qedAdd" type="button" aria-label="سؤال جديد">+</button><p class="addl">سؤال جديد</p>';
+      '<div class="addw"><button class="add" id="qedAdd" type="button" aria-label="سؤال جديد" title="سؤال جديد">+</button><span class="addl">سؤال جديد</span></div>';
   }
   function msg(id, html) { var m = $(id); if (!html) { m.hidden = true; m.innerHTML = ''; return; } m.hidden = false; m.innerHTML = html; }
   function toast(t) { var el = $('qedToast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 2600); }
@@ -126,7 +135,7 @@ const XL={
     // لا يصل شيء من اللمس أو لوحة المفاتيح داخل المحرر إلى اللعبة
     ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'wheel', 'keydown'].forEach(function (t) { root.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
     $('qedList').addEventListener('input', function (e) {
-      var c = e.target.closest('.card'); if (!c) return; var i = +c.dataset.i, f = e.target.dataset.f;
+      var c = e.target.closest('.qr'); if (!c) return; var i = +c.dataset.i, f = e.target.dataset.f;
       if (f === 'q') draft[i].q = e.target.value; else if (f != null) draft[i].a[+f] = e.target.value;
     });
     $('qedList').addEventListener('click', function (e) {
