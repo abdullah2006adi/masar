@@ -42,8 +42,9 @@ const XL={
    if(ch==='"'&&f===''){q=true;i++;continue}if(ch===delim){row.push(f);f='';i++;continue}
    if(ch==='\r'||ch==='\n'){row.push(f);rows.push(row);row=[];f='';i+=(ch==='\r'&&text[i+1]==='\n')?2:1;continue}f+=ch;i++}
   if(f!==''||row.length){row.push(f);rows.push(row)}return rows},
+ isHead(r){const HW=/^(ال)?(سؤال|أسئلة)|الإجاب|إجابة|اجابة|جواب|خاطئ|صحيح|^questions?$|answer|correct|wrong/i;return r.every(c=>c.length<40)&&(r.filter(c=>HW.test(c)).length>=2||/^(ال)?سؤال\s*\d*$|^questions?$/i.test(r[0]||''))},
  toQs(rows){const clean=rows.map(r=>(r||[]).map(c=>String(c??'').replace(/\s+/g,' ').trim()));let start=0;
-  const HW=/^(ال)?(سؤال|أسئلة)|الإجاب|إجابة|اجابة|جواب|خاطئ|صحيح|^questions?$|answer|correct|wrong/i;const isHead=r=>r.every(c=>c.length<40)&&(r.filter(c=>HW.test(c)).length>=2||/^(ال)?سؤال\s*\d*$|^questions?$/i.test(r[0]||''));
+  const isHead=XL.isHead;
   const firstIdx=clean.findIndex(r=>r.some(Boolean));let header=false;if(firstIdx>=0&&isHead(clean[firstIdx])){header=true;start=firstIdx+1}
   const qs=[],bad=[],extra=[];let empty=0;
   for(let i=start;i<clean.length;i++){const r=clean[i];if(!r.some(Boolean)){empty++;continue}const w=r.slice(2).filter(Boolean);
@@ -95,14 +96,6 @@ const XL={
 #qed .add:active{transform:translateY(4px);box-shadow:0 1px 0 #17662b}\
 #qed .add:focus-visible{outline:3px solid #ffd35a;outline-offset:2px}\
 #qed .addl{font-size:16px;font-weight:800;color:#3a1a06;-webkit-user-select:none;user-select:none}\
-#qed .pbox{position:relative;margin:8px 24px 0;padding:10px 14px 12px;border-radius:16px;background:linear-gradient(#fff7e0,#f6e6c4);border:2.5px solid #8a4b1d;box-shadow:0 3px 0 #7a4318;color:#3a1a06}\
-#qed .pbox[hidden]{display:none}\
-#qed .pbox b{display:block;font-size:18px;font-weight:800;margin-bottom:2px}\
-#qed .pbox p{margin:0 0 8px;font-size:14px;font-weight:700;line-height:1.7}\
-#qed .pbox textarea{display:block;width:100%;height:110px;resize:vertical;font:700 16px "MasarFont","MasarFontLatin","Vazirmatn",Tahoma,sans-serif;padding:8px 12px;border-radius:12px;border:2.5px dashed #8a4b1d;background:#fffdf6;color:#3a1a06;direction:rtl;white-space:pre;overflow:auto;touch-action:manipulation}\
-#qed .pbox textarea:focus{outline:none;border-color:#e59b1c;box-shadow:0 0 0 3px rgba(255,206,80,.7),0 0 14px rgba(255,190,70,.7)}\
-#qed .pbox textarea::placeholder{color:#a07a52;font-size:20px;font-weight:800}\
-#qed .pbox .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}\
 #qedToast{position:fixed;z-index:60;direction:rtl;font:800 16px "MasarFont","MasarFontLatin","Vazirmatn",Tahoma,sans-serif;left:50%;bottom:22px;transform:translateX(-50%);background:linear-gradient(#8a4b1d,#5a2c0e);border:2.5px solid #f3d490;color:#fff7e0;padding:10px 20px;border-radius:16px;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.5)}\
 #qedToast.on{opacity:1}\
 @media (max-width:900px){#qed .qr,#qed .head{grid-template-columns:26px minmax(0,1.5fr) repeat(3,minmax(0,1fr)) 34px;gap:5px}#qed .qr{padding:5px 6px;margin-bottom:6px;border-radius:12px}#qed input[type=text]{height:36px;font-size:16px;padding:3px 7px;border-radius:9px;border-width:2px}#qed .num{width:26px;height:26px;font-size:12px}#qed .del{width:34px;height:34px;font-size:20px;line-height:32px}#qed .pn{border-width:5px;border-radius:22px}#qed .pn::before{inset:6px;border-radius:16px;border-width:2px}#qed .top{padding:14px 16px 4px}#qed .list{margin:0 8px 12px}#qed .head{margin:0 8px;padding:4px 14px 0}}\
@@ -111,17 +104,12 @@ const XL={
   var HTML = '\
 <div class="pn">\
  <div class="top"><h2>تعديل الأسئلة</h2>\
-  <button class="btn" id="qedPaste" type="button">لصق من إكسل</button>\
   <button class="btn" id="qedImp" type="button">استيراد من إكسل</button>\
   <button class="btn" id="qedReset" type="button">الأسئلة الأولى</button>\
   <button class="btn" id="qedCancel" type="button">إلغاء</button>\
   <button class="btn ok" id="qedSave" type="button">حفظ والعودة</button>\
   <input type="file" id="qedFile" accept=".xlsx,.csv,.txt,text/csv" hidden></div>\
- <p class="help">سؤال في كل سطر. من إكسل: العمود A السؤال، B الإجابة الصحيحة، C و D الإجابتان غير الصحيحتين. انسخ الخلايا من إكسل، ثم اضغط «لصق من إكسل» أو Ctrl+V في أي مكان هنا.</p>\
- <div class="pbox" id="qedPbox" hidden><b>لصق من إكسل</b>\
-  <p>حدّد في إكسل الأعمدة الأربعة: السؤال، ثم الإجابة الصحيحة، ثم الإجابتين غير الصحيحتين، وانسخها (Ctrl+C)، ثم الصقها في المربع (Ctrl+V). على الجوال: اضغط مطولًا داخل المربع واختر «لصق».</p>\
-  <textarea id="qedPtxt" placeholder="الصق هنا" aria-label="الصق الخلايا المنسوخة من إكسل هنا" spellcheck="false"></textarea>\
-  <div class="row"><button class="btn ok" id="qedPgo" type="button">قراءة الأسئلة</button><button class="btn" id="qedPno" type="button">إغلاق</button></div></div>\
+ <p class="help">انسخ الخلايا من إكسل، ثم ضع المؤشر في خانة واضغط Ctrl+V، فتنزل في الخانات: السؤال، فالإجابة الصحيحة، فالإجابتان غير الصحيحتين.</p>\
  <div class="msg" id="qedImpMsg" hidden></div><div class="msg" id="qedMsg" hidden></div>\
  <div class="head" aria-hidden="true"><span></span><span>السؤال</span><span class="c">الإجابة الصحيحة</span><span class="w">إجابة غير صحيحة</span><span class="w">إجابة غير صحيحة</span><span></span></div>\
  <div class="list" id="qedList"></div>\
@@ -146,7 +134,7 @@ const XL={
       '<div class="addw"><button class="add" id="qedAdd" type="button" aria-label="سؤال جديد" title="سؤال جديد">+</button><span class="addl">سؤال جديد</span></div>';
   }
   function msg(id, html) { var m = $(id); if (!html) { m.hidden = true; m.innerHTML = ''; return; } m.hidden = false; m.innerHTML = html; }
-  function toast(t) { var el = $('qedToast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 2600); }
+  function toast(t, ms) { var el = $('qedToast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, ms || 2600); }
 
   function build() {
     var st = doc.createElement('style'); st.textContent = CSS; doc.head.appendChild(st);
@@ -172,32 +160,24 @@ const XL={
       var all = Array.prototype.slice.call($('qedList').querySelectorAll('input')), k = all.indexOf(e.target);
       if (k >= 0 && k < all.length - 1) all[k + 1].focus(); else $('qedAdd').click();
     });
-    // Ctrl+V في أي مكان من المحرر يُدخل الخلايا المنسوخة من إكسل، حتى إن لم تكن في خانة.
-    // لصق كلمات عادية داخل خانة يبقى لصقًا عاديًا
+    // اللصق من إكسل كما في إكسل نفسه: يبدأ من الخانة التي فيها المؤشر، فيملأ عبر السطر وإلى الأسفل.
+    // لصق خانة واحدة يبقى لصقًا عاديًا. وإن لم يكن المؤشر في خانة تُضاف الأسطر في آخر القائمة
     doc.addEventListener('paste', function (e) {
       if (!root || !root.classList.contains('on')) return;
-      var tg = e.target; if (tg && tg.id === 'qedPtxt') return;
-      var t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t) return;
-      var inField = tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA');
-      if (inField && !looksLikeRows(t)) return;
-      e.preventDefault(); importText(t);
+      var el = e.target, inList = el && el.tagName === 'INPUT' && el.closest && el.closest('#qedList .qr');
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !inList) return;
+      var t = clipText(e.clipboardData); if (!t) return;
+      if (!/[\t\r\n]/.test(t)) { if (inList) return; }
+      e.preventDefault();
+      if (inList) pasteAt(+inList.dataset.i, FCOL[el.dataset.f] || 0, t, el.id);
+      else { var i0 = draft.length; while (i0 > 0 && !draft[i0 - 1].q.trim() && !draft[i0 - 1].a.some(function (v) { return v.trim(); })) i0--; pasteAt(i0, 0, t, null); }
     }, true);
-    $('qedPtxt').addEventListener('paste', function (e) {
-      var t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t) return;
-      e.preventDefault(); $('qedPtxt').value = t; if (importText(t)) closePaste();
+    $('qedList').addEventListener('input', function () { pasteUndo = null; }, true);
+    root.addEventListener('keydown', function (e) {   // Ctrl+Z بعد اللصق يعيد القائمة كما كانت
+      if (!pasteUndo || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key !== 'z' && e.key !== 'Z' && e.code !== 'KeyZ')) return;
+      e.preventDefault(); var a = doc.activeElement, id = a && a.id; draft = pasteUndo; pasteUndo = null; render(); var f = id && $(id); if (f) f.focus();
+      toast('رجعت القائمة كما كانت قبل اللصق');
     });
-    $('qedPgo').onclick = function () { if (importText($('qedPtxt').value)) closePaste(); };
-    $('qedPno').onclick = closePaste;
-    $('qedPaste').onclick = function () {
-      msg('qedImpMsg'); var box = $('qedPbox'), ta = $('qedPtxt'); ta.value = ''; box.hidden = false; ta.focus();
-      box.scrollIntoView({ block: 'nearest' });
-      // إن سمح المتصفح بقراءة الحافظة تُقرأ مباشرة، وإلا يبقى المربع جاهزًا لـ Ctrl+V
-      try {
-        if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) {
-          if (box.hidden || !t || !t.trim() || ta.value) return; if (looksLikeRows(t) && importText(t)) closePaste();
-        }, function () {});
-      } catch (err) {}
-    };
     $('qedImp').onclick = function () { $('qedFile').click(); };
     $('qedFile').addEventListener('change', function (e) {
       var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; readFile(f);
@@ -222,41 +202,45 @@ const XL={
       msg('qedImpMsg', /\.xls$/i.test(f.name) ? 'هذا ملف إكسل قديم (xls). احفظه من إكسل بصيغة xlsx ثم أعد المحاولة.' : 'تعذّرت قراءة الملف. احفظه من إكسل بصيغة xlsx أو CSV ثم أعد المحاولة.');
     });
   }
-  function closePaste() { $('qedPbox').hidden = true; $('qedPtxt').value = ''; }
-  // نص فيه خلايا إكسل: عمودان أو أكثر (مفصولة بـ Tab)، أو أكثر من سطر
-  function looksLikeRows(t) {
-    if (t.indexOf('\t') >= 0) return true;
-    return t.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).filter(function (l) { return l.trim(); }).length > 1;
+  var FCOL = { q: 0, '0': 1, '1': 2, '2': 3 }, pasteUndo = null;
+  // نص الحافظة، ومن جدول HTML إن لم يكن فيها نص عادي
+  function clipText(dt) {
+    if (!dt) return '';
+    var t = dt.getData('text/plain') || '';
+    if (!t) {
+      var h = dt.getData('text/html');
+      if (h && /<table/i.test(h) && window.DOMParser) {
+        var d = new DOMParser().parseFromString(h, 'text/html');
+        t = Array.prototype.map.call(d.querySelectorAll('tr'), function (tr) {
+          return Array.prototype.map.call(tr.querySelectorAll('td,th'), function (c) { var v = c.textContent.replace(/\s+/g, ' ').trim(); return /[\t"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join('\t');
+        }).join('\n');
+      }
+    }
+    return t.replace(/^\uFEFF/, '').replace(/(\r\n|\r|\n)+$/, '');
   }
-  var COLW = ['', 'عمود واحد', 'عمودان', 'ثلاثة أعمدة'];
-  // يقرأ ما نُسخ من إكسل: أعمدة مفصولة بـ Tab، وأسطر تنتهي بـ CRLF أو LF، وخلايا بين علامتي تنصيص فيها أسطر
-  function importText(t) {
-    var from = 'الخلايا الملصوقة';
-    var s = String(t || '').replace(/^\uFEFF/, '').replace(/[\r\n]+$/, '');
-    if (!s.trim()) { msg('qedImpMsg', 'لم يصل شيء من اللصق. انسخ الخلايا من إكسل (Ctrl+C) ثم الصقها (Ctrl+V).'); return false; }
-    var rows = XL.delimited(s, '\t');
-    var data = rows.filter(function (r) { return r.some(function (c) { return String(c).trim(); }); });
-    function width(r) { for (var k = r.length - 1; k >= 0; k--) if (String(r[k]).trim()) return k + 1; return 0; }
-    var cols = Math.max.apply(null, data.map(width).concat(0));
-    // عمود ترقيم في أول التحديد (1، 2، 3…) يُترك
-    var body = data.slice(1);
-    if (cols >= 5 && body.length && body.every(function (r) { return /^\s*\d{1,4}\s*[.)\-]?\s*$/.test(r[0] || '') || !String(r[0]).trim(); })) {
-      rows = rows.map(function (r) { return r.slice(1); }); cols--;
-    }
-    if (cols < 2) {
-      msg('qedImpMsg', 'وصل عمود واحد فقط من إكسل، فلا أعرف أين السؤال وأين الإجابات. حدّد في إكسل الأعمدة الأربعة معًا من A إلى D ثم انسخها والصقها.');
-      return false;
-    }
-    var res = XL.toQs(rows); res.cols = cols;
-    if (!res.qs.length) { msg('qedImpMsg', res.header ? 'وصل سطر العناوين وحده دون أسئلة تحته. حدّد في إكسل الأسطر التي تحته أيضًا ثم انسخها والصقها.' : 'لم أجد أسئلة في ' + from + '.'); return false; }
-    showImport(res, from); return true;
+  function nRows(n) { return n === 1 ? 'سطرًا واحدًا' : n === 2 ? 'سطرين' : n <= 10 ? n + ' أسطر' : n + ' سطرًا'; }
+  // يملأ الخانات بدءًا من السؤال i0 والعمود c0 (0 السؤال، 1 الصحيحة، 2 و3 غير الصحيحتين)، ويزيد الأسطر إن لزم
+  function pasteAt(i0, c0, t, focusId) {
+    var rows = XL.delimited(t, '\t').map(function (r) { return r.map(function (c) { return String(c == null ? '' : c).replace(/\s+/g, ' ').trim(); }); });
+    var head = false; if (c0 === 0 && rows.length > 1 && rows[0].length > 1 && XL.isHead(rows[0])) { rows = rows.slice(1); head = true; }
+    if (!rows.length) return;
+    var snap = draft.map(function (x) { return { q: x.q, a: x.a.slice(), chk: x.chk }; }), fresh = {}, extra = false;
+    rows.forEach(function (r, j) {
+      var i = i0 + j; while (draft.length <= i) draft.push({ q: '', a: ['', '', ''] }); var x = draft[i];
+      r.forEach(function (v, k) { var c = c0 + k; if (c > 3) { if (v) extra = true; return; } if (c === 0) x.q = v; else x.a[c - 1] = v; });
+      x.chk = true; fresh[i] = true;
+    });
+    render(fresh); pasteUndo = snap; saveWarned = false; msg('qedMsg'); msg('qedImpMsg'); pendingImp = null;
+    var f = focusId && $(focusId); if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (err) {} }
+    var inc = Object.keys(fresh).filter(function (i) { return incomplete(draft[i]); });
+    var last = $('qedq' + (i0 + rows.length - 1)); if (last) last.scrollIntoView({ block: 'nearest' });
+    toast('نزلت ' + nRows(rows.length) + (head ? '، وتركتُ سطر العناوين' : '') + (extra ? '، وتركتُ الأعمدة الزائدة بعد الإجابة غير الصحيحة الثانية' : '') + (inc.length ? '، والناقص مظلل' : '') + '. للتراجع: Ctrl+Z', 4200);
   }
   function showImport(res, from) {
     var n = res.qs.length; if (!n) { msg('qedImpMsg', 'لم أجد أسئلة في ' + esc(from) + '.'); return; }
     pendingImp = res; var parts = ['وجدتُ ' + nQ(n) + ' في ' + esc(from) + '.'];
     if (res.header) parts.push('تركتُ سطر العناوين الأول.');
-    if (res.cols && res.cols < 4) parts.push('وصل منها ' + COLW[res.cols] + ' فقط، فينقص ' + (res.cols === 2 ? 'عمودا الإجابتين غير الصحيحتين (C وD)' : 'عمود الإجابة غير الصحيحة الثانية (D)') + '، وستظهر الأسئلة مظللة لتكملها أو لتعيد النسخ مع الأعمدة الأربعة.');
-    else if (res.bad.length) parts.push(nL(res.bad) + ' ' + (res.bad.length === 1 ? 'ناقص وسيظهر مظللًا لتكمله' : 'ناقصة وستظهر مظللة لتكملها') + '.');
+    if (res.bad.length) parts.push(nL(res.bad) + ' ' + (res.bad.length === 1 ? 'ناقص وسيظهر مظللًا لتكمله' : 'ناقصة وستظهر مظللة لتكملها') + '.');
     if (res.extra.length) parts.push('في ' + nL(res.extra) + ' أكثر من إجابتين غير صحيحتين، فأخذت أول اثنتين فقط.');
     if (res.empty) parts.push('تركتُ الأسطر الفارغة.');
     msg('qedImpMsg', parts.join(' ') + '<div class="row"><button class="btn ok" type="button" data-imp="add">إضافة إلى القائمة</button><button class="btn" type="button" data-imp="rep">استبدال القائمة</button><button class="btn" type="button" data-imp="no">إلغاء</button></div>');
@@ -282,7 +266,7 @@ const XL={
   function close() { pendingImp = null; hide(); }
   function open() {
     if (!root) build();
-    draft = window.MASAR_Q.list(); saveWarned = false; pendingImp = null; msg('qedImpMsg'); msg('qedMsg'); render();
+    draft = window.MASAR_Q.list(); saveWarned = false; pendingImp = null; pasteUndo = null; msg('qedImpMsg'); msg('qedMsg'); render();
     root.classList.add('on'); $('qedList').scrollTop = 0;
   }
   window.MasarEditor = { open: open, close: close, save: save, readFile: readFile, XL: XL, draft: function () { return draft; }, isOpen: function () { return !!root && root.classList.contains('on'); } };
